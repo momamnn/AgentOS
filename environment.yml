@@ -1,0 +1,7 @@
+# 仅创建命名环境与 Python；依赖由 scripts/dev/setup-conda-env.ps1 安装。
+name: purchase-os
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pip

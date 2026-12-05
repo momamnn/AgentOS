@@ -4,6 +4,8 @@
 
 当前基线：[`v0.1.1`](v0.1.1/BASELINE.md)。
 
+最新开发补丁：[`v0.1.2`](v0.1.2/CHANGELOG.md)（命名 conda 环境）。
+
 ## 1. 版本号规则
 
 版本号固定为 `x.y.z`：
@@ -102,11 +104,15 @@ python scripts/dev/version_manifest.py
 versions/
 ├─ README.md                 # 本文件：规则、流程、索引
 ├─ TEMPLATE.md               # 基线文档模板
-└─ v0.1.1/
-   ├─ BASELINE.md            # 项目基线：架构、功能、流程、数据、配置、测试、差距
-   ├─ CHANGELOG.md           # 相对上一版的变化
-   ├─ INVENTORY.md           # 文件/模块/测试/工具/API/环境变量清单（生成）
-   └─ manifest.json          # 计数、校验和、Python 版本（生成）
+├─ v0.1.1/
+│  ├─ BASELINE.md            # 项目基线：架构、功能、流程、数据、配置、测试、差距
+│  ├─ CHANGELOG.md           # 相对上一版的变化
+│  ├─ INVENTORY.md           # 文件/模块/测试/工具/API/环境变量清单（生成）
+│  └─ manifest.json          # 计数、校验和、Python 版本（生成）
+└─ v0.1.2/
+   ├─ CHANGELOG.md           # 开发补丁：conda 环境
+   ├─ INVENTORY.md           # 生成
+   └─ manifest.json          # 生成
 ```
 
 ## 6. 与现有文档的关系
@@ -129,3 +135,4 @@ versions/
 | 版本 | 日期 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | `v0.1.1` | 2026-12-05 | 基线（未发布，x=0） | 首个基线：项目全量代码、文档、规则与版本管理 |
+| `v0.1.2` | 2026-12-05 | 开发补丁（未发布） | 命名 conda 环境 `purchase-os`、环境文件与安装脚本 |

@@ -33,7 +33,7 @@ REQUIREMENTS = BACKEND / "requirements.lock"
 VERSIONS = ROOT / "versions"
 TOOLS_YAML = SRC / "tools" / "catalog" / "tools.yaml"
 
-_EXCLUDED = {"__pycache__", ".tmp-test", ".tmp-wheel", ".tmp-pip"}
+_EXCLUDED = {"__pycache__", ".tmp-test", ".tmp-wheel", ".tmp-pip", "修改记录", ".var-backup"}
 _TEST_METHOD = re.compile(r"^\s+def test_\w+", re.MULTILINE)
 _API_PATH = re.compile(r'"(/api/[^"]*)"')
 _ENV_NAME = re.compile(r"\b(?:PURCHASE_OS|AGENTOS|ASSISTANT|OPA)_[A-Z0-9_]+\b")

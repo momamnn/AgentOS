@@ -2,6 +2,9 @@
 .var-backup/
 code/var/
 
+# 本地修改记录：不提交 git
+修改记录/
+
 # Python 缓存与构建产物
 __pycache__/
 *.py[cod]

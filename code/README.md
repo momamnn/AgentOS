@@ -27,6 +27,27 @@
 
 ## 启动
 
+### 开发环境（conda）
+
+仓库根提供命名环境 `purchase-os`（Python 3.11）：
+
+```powershell
+# 在仓库根目录执行；会创建环境并安装 requirements.lock 与 backend[dev]
+powershell -ExecutionPolicy Bypass -File scripts/dev/setup-conda-env.ps1
+conda activate purchase-os
+```
+
+也可以手动创建：
+
+```powershell
+conda env create -f environment.yml
+conda activate purchase-os
+python -m pip install -r code/backend/requirements.lock
+python -m pip install -e "code/backend[dev]"
+```
+
+进入环境后，在 `code/` 目录执行后面的安装与启动命令。当前机器环境位置：`D:\conda_envs\purchase-os`。如果 `conda` 不在 PATH，用 Anaconda Prompt 执行，或直接调用 `C:\ProgramData\Anaconda3\Scripts\conda.exe`。
+
 页面和登录由同一个进程提供。先安装后端包：
 
 ```text
