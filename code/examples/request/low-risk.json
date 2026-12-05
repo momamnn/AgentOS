@@ -1,0 +1,9 @@
+{
+  "request_id": "PR-2026-LOW",
+  "material_id": "MOTOR-42",
+  "supplier_id": "SUP-1007",
+  "quantity": 2,
+  "unit_price": 95.0,
+  "tenant_id": "hy-equipment",
+  "requester": "buyer_001"
+}

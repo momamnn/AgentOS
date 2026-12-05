@@ -1,0 +1,7 @@
+{
+  "说明": "只提供成功时的说明和延时。失败和超时一次仍由调用参数决定。序列用完后说明回到 work order created。",
+  "responses": [
+    {"delay_ms": 0, "result": {"message": "work order created"}},
+    {"delay_ms": 0, "result": {"message": "work order created and queued for field service"}}
+  ]
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能助手</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <div class="gate" id="gate">
+    <section class="gate-card">
+      <h1>智能助手</h1>
+      <form id="login-form">
+        <input id="login-user" name="username" placeholder="账号" autocomplete="username">
+        <input id="login-password" name="password" type="password" placeholder="密码" autocomplete="current-password">
+        <div class="login-submit">
+          <span id="login-error"></span>
+          <button type="submit">登录/注册</button>
+        </div>
+        <span id="offline" hidden>接口未连接</span>
+      </form>
+    </section>
+  </div>
+  <div class="app" id="shell" hidden>
+    <header>
+      <div class="brand-block">
+        <div class="brand">智能助手</div>
+        <nav class="tabs" aria-label="界面">
+          <button class="tab active" id="tab-chat" type="button" data-view="chat" aria-selected="true">对话</button>
+          <button class="tab" id="tab-flow" type="button" data-view="flow" aria-selected="false">流程</button>
+          <button class="tab" id="tab-approve" type="button" data-view="approve" aria-selected="false">审批</button>
+          <button class="tab" id="tab-tokens" type="button" data-view="tokens" aria-selected="false" hidden>审批令牌</button>
+        </nav>
+      </div>
+      <div class="tenant">
+        <details class="permission-menu" id="permission-menu" hidden>
+          <summary>权限</summary>
+          <div class="permission-panel">
+            <div id="permission-role"></div>
+            <div class="permission-tools" id="permission-tools"></div>
+          </div>
+        </details>
+        <div class="session" id="session-bar">
+          <span id="session-user"></span>
+          <button id="refresh-rail" type="button">刷新</button>
+          <button id="logout" type="button">退出</button>
+        </div>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside>
+        <div id="rail"></div>
+        <button class="new-chat" id="new-chat" type="button">新对话</button>
+      </aside>
+      <main id="main">
+        <section class="flow">
+          <div class="empty">
+            <h1>正在打开界面</h1>
+            <p>请先运行 <code>python backend/api/server.py</code>，再打开 http://127.0.0.1:8780/index.html 。</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

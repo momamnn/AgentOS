@@ -1,0 +1,40 @@
+# 模型参数写在本文件。API key 从向上逐级找到的 .env 中的 OPENAI_API_KEY 读取。
+# model_pool 的别名必须和 routing.yaml 里的别名、配置档名称一致。
+# 配置档名称不是供应商模型名；具体业务由调用方选择配置档。
+plugins:
+  ModelRequester:
+    activate: OpenAICompatible
+    OpenAICompatible:
+      base_url: https://api.deepseek.com/v1
+      api_key: ${ENV.OPENAI_API_KEY}
+      model: deepseek-v4-flash
+      model_type: chat
+      request_options:
+        temperature: 0
+model_profiles:
+  profile-small-cost-guard-v1:
+    provider: OpenAICompatible
+    model: deepseek-v4-flash
+    base_url: https://api.deepseek.com/v1
+    api_key: ${ENV.OPENAI_API_KEY}
+    request_options:
+      temperature: 0
+  profile-high-v1:
+    provider: OpenAICompatible
+    model: deepseek-v4-flash
+    base_url: https://api.deepseek.com/v1
+    api_key: ${ENV.OPENAI_API_KEY}
+    request_options:
+      temperature: 0
+  profile-private-reviewer-v1:
+    provider: OpenAICompatible
+    model: deepseek-v4-flash
+    base_url: https://api.deepseek.com/v1
+    api_key: ${ENV.OPENAI_API_KEY}
+    request_options:
+      temperature: 0
+model_pool:
+  small-cost-guard: profile-small-cost-guard-v1
+  high: profile-high-v1
+  private-reviewer: profile-private-reviewer-v1
+debug: false

@@ -1,0 +1,9 @@
+{
+  "request_id": "PR-2026-0001",
+  "material_id": "MOTOR-42",
+  "supplier_id": "SUP-ACME",
+  "quantity": 10,
+  "unit_price": 2850.0,
+  "tenant_id": "hy-equipment",
+  "requester": "buyer_001"
+}

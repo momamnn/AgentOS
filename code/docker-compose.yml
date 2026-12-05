@@ -1,0 +1,263 @@
+name: purchase-os
+
+x-runtime-security: &runtime-security
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,noexec,nosuid,nodev
+  security_opt:
+    - no-new-privileges:true
+    - seccomp=./infra/security/seccomp-mcp.json
+  cap_drop:
+    - ALL
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  pids_limit: 256
+  mem_limit: 512m
+  cpus: 1.0
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-mcp-environment: &mcp-environment
+  PURCHASE_OS_DATA_DIR: /data
+  PURCHASE_OS_MAX_WRITE_BYTES: ${PURCHASE_OS_MAX_WRITE_BYTES:-8388608}
+  PURCHASE_OS_SANDBOX_AUDIT: /audit/sandbox_audit.jsonl
+  AGENTOS_MCP_MAX_REQUEST_BYTES: ${AGENTOS_MCP_MAX_REQUEST_BYTES:-1048576}
+  AGENTOS_MCP_MAX_RESPONSE_BYTES: ${AGENTOS_MCP_MAX_RESPONSE_BYTES:-1000000}
+  AGENTOS_MCP_MAX_CONCURRENCY: ${AGENTOS_MCP_MAX_CONCURRENCY:-8}
+  AGENTOS_MCP_MAX_TENANT_CONCURRENCY: ${AGENTOS_MCP_MAX_TENANT_CONCURRENCY:-2}
+  AGENTOS_MCP_MAX_CONNECTIONS: ${AGENTOS_MCP_MAX_CONNECTIONS:-100}
+  AGENTOS_MCP_RATE_PER_SECOND: ${AGENTOS_MCP_RATE_PER_SECOND:-20}
+  AGENTOS_MCP_RATE_BURST: ${AGENTOS_MCP_RATE_BURST:-40}
+  AGENTOS_MCP_CONCURRENCY_WAIT: ${AGENTOS_MCP_CONCURRENCY_WAIT:-5}
+  PURCHASE_OS_APPROVAL_SECRET: ${PURCHASE_OS_APPROVAL_SECRET:?set PURCHASE_OS_APPROVAL_SECRET in .env}
+  AGENTOS_MCP_HOST: 0.0.0.0
+  AGENTOS_MCP_PATH: /mcp
+  AGENTOS_MCP_TOKENS: ${AGENTOS_MCP_TOKENS:-}
+  AGENTOS_MCP_USER_TOKENS: ${AGENTOS_MCP_USER_TOKENS:-}
+  AGENTOS_MCP_JWT_JWKS_URI: ${AGENTOS_MCP_JWT_JWKS_URI:-}
+  AGENTOS_MCP_JWT_PUBLIC_KEY: ${AGENTOS_MCP_JWT_PUBLIC_KEY:-}
+  AGENTOS_MCP_JWT_ISSUER: ${AGENTOS_MCP_JWT_ISSUER:-}
+  AGENTOS_MCP_JWT_AUDIENCE: ${AGENTOS_MCP_JWT_AUDIENCE:-}
+  AGENTOS_MCP_JWT_ALGORITHM: ${AGENTOS_MCP_JWT_ALGORITHM:-RS256}
+  AGENTOS_MCP_TLS_CERT: ${AGENTOS_MCP_TLS_CERT:-}
+  AGENTOS_MCP_TLS_KEY: ${AGENTOS_MCP_TLS_KEY:-}
+  AGENTOS_MCP_TLS_CA: ${AGENTOS_MCP_TLS_CA:-}
+  AGENTOS_MCP_MTLS_CA: ${AGENTOS_MCP_MTLS_CA:-}
+
+x-app-environment: &app-environment
+  PURCHASE_OS_DATA_DIR: /data
+  PURCHASE_OS_MAX_WRITE_BYTES: ${PURCHASE_OS_MAX_WRITE_BYTES:-8388608}
+  PURCHASE_OS_SANDBOX_AUDIT: /audit/sandbox_audit.jsonl
+  PURCHASE_OS_APPROVAL_SECRET: ${PURCHASE_OS_APPROVAL_SECRET:?set PURCHASE_OS_APPROVAL_SECRET in .env}
+  AGENTOS_MCP_READ_URL: http://mcp-read:8765/mcp
+  AGENTOS_MCP_WRITE_URL: http://mcp-write:8766/mcp
+  AGENTOS_MCP_READ_TOKEN: ${AGENTOS_MCP_READ_TOKEN:?set AGENTOS_MCP_READ_TOKEN in .env}
+  AGENTOS_MCP_WRITE_TOKEN: ${AGENTOS_MCP_WRITE_TOKEN:?set AGENTOS_MCP_WRITE_TOKEN in .env}
+  AGENTOS_MCP_ROUTES: ${AGENTOS_MCP_ROUTES:-}
+  AGENTOS_MCP_TOOLS_TTL: ${AGENTOS_MCP_TOOLS_TTL:-30}
+  AGENTOS_MCP_TLS_CA: ${AGENTOS_MCP_TLS_CA:-}
+  AGENTOS_MCP_MTLS_CERT: ${AGENTOS_MCP_MTLS_CERT:-}
+  AGENTOS_MCP_MTLS_KEY: ${AGENTOS_MCP_MTLS_KEY:-}
+  HTTP_PROXY: http://egress-proxy:3128
+  HTTPS_PROXY: http://egress-proxy:3128
+  http_proxy: http://egress-proxy:3128
+  https_proxy: http://egress-proxy:3128
+  NO_PROXY: mcp-read,mcp-write,opa,localhost,127.0.0.1
+  no_proxy: mcp-read,mcp-write,opa,localhost,127.0.0.1
+  OPA_URL: http://opa:8181
+  OPA_TIMEOUT: ${OPA_TIMEOUT:-5}
+  AGENTOS_LLM_LIVE: ${AGENTOS_LLM_LIVE:-0}
+  AGENTOS_LLM_TIMEOUT: ${AGENTOS_LLM_TIMEOUT:-30}
+  AGENTOS_LLM_RETRIES: ${AGENTOS_LLM_RETRIES:-1}
+  ASSISTANT_CONTEXT_MAX_TOKENS: ${ASSISTANT_CONTEXT_MAX_TOKENS:-4000}
+  ASSISTANT_MEMORY_VECTOR: ${ASSISTANT_MEMORY_VECTOR:-false}
+  ASSISTANT_MEMORY_TOP_K: ${ASSISTANT_MEMORY_TOP_K:-5}
+  ASSISTANT_MEMORY_TTL_DAYS: ${ASSISTANT_MEMORY_TTL_DAYS:-30}
+  ASSISTANT_MEMORY_MIN_SCORE: ${ASSISTANT_MEMORY_MIN_SCORE:-1.0}
+  ASSISTANT_MEMORY_DECAY_DAYS: ${ASSISTANT_MEMORY_DECAY_DAYS:-7}
+  ASSISTANT_EMBEDDING_URL: ${ASSISTANT_EMBEDDING_URL:-}
+  ASSISTANT_EMBEDDING_MODEL: ${ASSISTANT_EMBEDDING_MODEL:-text-embedding-3-small}
+  ASSISTANT_EMBEDDING_API_KEY: ${ASSISTANT_EMBEDDING_API_KEY:-}
+  ASSISTANT_EMBEDDING_TIMEOUT_SECONDS: ${ASSISTANT_EMBEDDING_TIMEOUT_SECONDS:-8}
+  ASSISTANT_EMBEDDING_RETRIES: ${ASSISTANT_EMBEDDING_RETRIES:-1}
+  ASSISTANT_EMBEDDING_BATCH_SIZE: ${ASSISTANT_EMBEDDING_BATCH_SIZE:-32}
+  ASSISTANT_MEMORY_SHARED_TENANTS: ${ASSISTANT_MEMORY_SHARED_TENANTS:-}
+  ASSISTANT_CONFLICT_FAILURE_THRESHOLD: ${ASSISTANT_CONFLICT_FAILURE_THRESHOLD:-0.2}
+  ASSISTANT_CONFLICT_ALERT_MIN_OPERATIONS: ${ASSISTANT_CONFLICT_ALERT_MIN_OPERATIONS:-20}
+  ASSISTANT_CONFLICT_HISTORY_DAYS: ${ASSISTANT_CONFLICT_HISTORY_DAYS:-30}
+  PURCHASE_OS_MEMORY_DB: ${PURCHASE_OS_MEMORY_DB:-/data/assistant_memory.sqlite3}
+  PURCHASE_OS_METRICS_DB: ${PURCHASE_OS_METRICS_DB:-/data/task_conflict_metrics.sqlite3}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+services:
+  mcp-read:
+    image: purchase-os:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    <<: *runtime-security
+    command: ["purchase-os-mcp"]
+    environment:
+      <<: *mcp-environment
+      PURCHASE_OS_MCP_TOOL_SET: read
+      AGENTOS_MCP_PORT: "8765"
+      AGENTOS_MCP_TOKEN: ${AGENTOS_MCP_READ_TOKEN:?set AGENTOS_MCP_READ_TOKEN in .env}
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - purchase_data:/data:ro
+      - sandbox_data:/audit
+      - ./certs:/certs:ro
+    networks:
+      - app_net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1', 8765), 2); s.close()"
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    logging: *logging
+
+  mcp-write:
+    image: purchase-os:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    <<: *runtime-security
+    command: ["purchase-os-mcp"]
+    environment:
+      <<: *mcp-environment
+      PURCHASE_OS_MCP_TOOL_SET: write
+      AGENTOS_MCP_PORT: "8766"
+      AGENTOS_MCP_TOKEN: ${AGENTOS_MCP_WRITE_TOKEN:?set AGENTOS_MCP_WRITE_TOKEN in .env}
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - purchase_data:/data
+      - sandbox_data:/audit
+      - ./certs:/certs:ro
+    networks:
+      - app_net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1', 8766), 2); s.close()"
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    logging: *logging
+
+  queue-worker:
+    image: purchase-os:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    <<: *runtime-security
+    command: ["purchase-os-queue"]
+    environment:
+      <<: *app-environment
+      PURCHASE_OS_WORKER_POLL: ${PURCHASE_OS_WORKER_POLL:-0.5}
+      PURCHASE_OS_WORKER_RETRY: ${PURCHASE_OS_WORKER_RETRY:-2.0}
+      PURCHASE_OS_WORKER_MAX_RETRY: ${PURCHASE_OS_WORKER_MAX_RETRY:-30}
+    volumes:
+      - purchase_data:/data
+      - sandbox_data:/audit
+      - ./certs:/certs:ro
+    networks:
+      - app_net
+    depends_on:
+      mcp-read:
+        condition: service_healthy
+      mcp-write:
+        condition: service_healthy
+      opa:
+        condition: service_started
+      egress-proxy:
+        condition: service_started
+    logging: *logging
+
+  assistant-worker:
+    image: purchase-os:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    <<: *runtime-security
+    command: ["purchase-os-assistant-worker"]
+    environment:
+      <<: *app-environment
+      ASSISTANT_REACT_REFLECTION: ${ASSISTANT_REACT_REFLECTION:-false}
+    volumes:
+      - purchase_data:/data
+      - sandbox_data:/audit
+      - ./certs:/certs:ro
+    networks:
+      - app_net
+    depends_on:
+      mcp-read:
+        condition: service_healthy
+      mcp-write:
+        condition: service_healthy
+      opa:
+        condition: service_started
+      egress-proxy:
+        condition: service_started
+    logging: *logging
+
+  opa:
+    image: openpolicyagent/opa:1.8.0
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - /policies
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    volumes:
+      - ./backend/src/purchase_os/policy_opa/policy:/policies:ro
+    networks:
+      - app_net
+    logging: *logging
+
+  egress-proxy:
+    image: ubuntu/squid:6.10-24.04_beta
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+      - /var/run/squid:size=8m,noexec,nosuid,nodev
+      - /var/log/squid:size=16m,noexec,nosuid,nodev
+      - /var/spool/squid:size=32m,noexec,nosuid,nodev
+    volumes:
+      - ./infra/egress/squid.conf:/etc/squid/squid.conf:ro
+    networks:
+      - app_net
+      - egress_net
+    logging: *logging
+
+volumes:
+  purchase_data:
+  sandbox_data:
+
+networks:
+  app_net:
+    internal: true
+  egress_net:
+    driver: bridge

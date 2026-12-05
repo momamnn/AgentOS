@@ -1,0 +1,15 @@
+{
+  "说明": "parts 按调用顺序返回。前面几条保持主轴或停机故障使用的备件。其后是另一组。序列用完后仍按故障关键字决定。",
+  "responses": [
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-FAN-09", "SP-COOL-17"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-GEN-01"]}},
+    {"delay_ms": 0, "result": {"parts": ["SP-BELT-02", "SP-MOTOR-11"]}}
+  ]
+}

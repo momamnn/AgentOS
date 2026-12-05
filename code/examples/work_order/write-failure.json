@@ -1,0 +1,7 @@
+{
+  "equipment_id": "EQ-1001",
+  "fault_description": "Alarm E42 and intermittent shutdown after spindle warm-up.",
+  "tenant_id": "hy-equipment",
+  "requester": "service_engineer_001",
+  "force_work_order_failure": true
+}

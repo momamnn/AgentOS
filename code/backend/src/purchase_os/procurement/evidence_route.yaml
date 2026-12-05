@@ -1,0 +1,6 @@
+# 采购证据摘要的路由条件。模型档目录在 llm/routing.yaml。
+task_type: purchase_evidence_summary
+context_tokens: 1000
+budget_limit: 1.0
+allow_quality_degradation: true
+summary_max_chars: 400

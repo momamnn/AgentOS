@@ -1,0 +1,9 @@
+{
+  "说明": "按调用顺序取下一条。result.missing 为 true 时不返回可用量。delay_ms 是返回前等待的毫秒。也可用 error 模拟失败。序列用完后回到可用量 18、再订货点 50。",
+  "responses": [
+    {"delay_ms": 0, "result": {"available": 18, "reorder_point": 50}},
+    {"delay_ms": 0, "result": {"available": 6, "reorder_point": 50}},
+    {"delay_ms": 0, "result": {"available": 80, "reorder_point": 40}},
+    {"delay_ms": 200, "result": {"available": 3, "reorder_point": 20}}
+  ]
+}

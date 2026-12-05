@@ -1,0 +1,5 @@
+{
+  "user_roles": ["buyer"],
+  "tenant_id": "hy-equipment",
+  "allowed_systems": ["ERP", "OA"]
+}

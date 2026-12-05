@@ -1,0 +1,8 @@
+{
+  "说明": "按调用顺序返回合同摘要。序列用完后使用原来的框架合同说明。",
+  "responses": [
+    {"delay_ms": 0, "result": {"summary": "Supplier has a framework contract, but price variance requires review."}},
+    {"delay_ms": 0, "result": {"summary": "Framework contract expired last month and needs renewal."}},
+    {"delay_ms": 100, "result": {"summary": "Active framework contract covers this material at the listed price."}}
+  ]
+}

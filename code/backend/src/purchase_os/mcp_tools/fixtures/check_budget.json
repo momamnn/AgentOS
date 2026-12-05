@@ -1,0 +1,8 @@
+{
+  "说明": "budget_price 是预算单价。不写 over_budget 时，用申请单价和预算单价比较。序列用完后预算单价回到 100。",
+  "responses": [
+    {"delay_ms": 0, "result": {"budget_price": 100}},
+    {"delay_ms": 0, "result": {"budget_price": 90}},
+    {"delay_ms": 0, "result": {"budget_price": 150, "over_budget": false}}
+  ]
+}

@@ -1,0 +1,58 @@
+# 根目录运行数据与备份（code/ 子树的运行数据由 code/.gitignore 负责）
+.var-backup/
+code/var/
+
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# 测试与临时文件
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tmp-*
+*.log
+
+# 覆盖率
+.coverage
+.coverage.*
+coverage.xml
+
+# 依赖
+node_modules/
+
+# 环境变量与密钥（保留样例文件）
+.env
+.env.*
+!.env.example
+!.env.container.example
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 数据文件兜底（code/var 已单独忽略）
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# 合并残留
+*.orig
+*.rej
+
+# 本地规则覆盖：个人偏好，不提交
+AGENTS.local.md
+CLAUDE.local.md
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

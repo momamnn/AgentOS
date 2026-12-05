@@ -1,0 +1,7 @@
+{
+  "说明": "按调用顺序返回设备档案摘要。序列用完后使用原来的档案说明。",
+  "responses": [
+    {"delay_ms": 0, "result": {"summary": "EQ is HY-CNC-900 in final assembly line A."}},
+    {"delay_ms": 0, "result": {"summary": "EQ is HY-CNC-900, spindle hours are above the service threshold."}}
+  ]
+}

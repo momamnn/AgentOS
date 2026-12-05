@@ -1,0 +1,10 @@
+# 工单诊断摘要的路由条件。模型档目录在 llm/routing.yaml。
+# 诊断只读故障描述和已检索到的资料，按内部数据路由。
+task_type: work_order_diagnosis
+required_quality: standard
+risk_level: medium
+data_sensitivity: internal
+context_tokens: 2000
+budget_limit: 0.5
+# 暂时不降级：选不到档时保留宿主摘要。
+allow_quality_degradation: false

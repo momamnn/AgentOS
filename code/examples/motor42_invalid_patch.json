@@ -1,0 +1,17 @@
+{
+  "patch_id": "patch_motor42_invalid_001",
+  "target_system": "ERP",
+  "target_object": "purchase_request",
+  "operation": "submit",
+  "proposed_change": {
+    "material_id": "MOTOR-42",
+    "supplier_id": "SUP-ACME",
+    "quantity": 0,
+    "unit_price": 2850,
+    "budget_owner": "procurement_manager"
+  },
+  "evidence_refs": [],
+  "risk_level": "urgent",
+  "approval_required": true,
+  "approval_token": "do-not-log-secrets"
+}

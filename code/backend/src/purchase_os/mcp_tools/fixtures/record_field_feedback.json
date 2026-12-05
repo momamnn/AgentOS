@@ -1,0 +1,7 @@
+{
+  "说明": "summary 按调用顺序作为反馈摘要。不写 summary 时使用调用方传入的反馈。",
+  "responses": [
+    {"delay_ms": 0, "result": {"summary": "Field team confirmed the spindle fan replacement."}},
+    {"delay_ms": 0, "result": {"summary": "Cooling restored after spare part installation."}}
+  ]
+}

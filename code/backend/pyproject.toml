@@ -1,0 +1,134 @@
+[project]
+name = "purchase-os"
+version = "0.1.1"
+description = "采购场景：契约、编排、策略、MCP 工具、观测和长任务"
+requires-python = ">=3.11"
+dependencies = [
+    "agently>=4.1.4,<4.2",
+    "pydantic>=2.10,<3",
+    "PyYAML>=6.0,<7",
+    "python-dotenv>=1.0,<2",
+    "fastmcp>=4.1.4,<5",
+    "opentelemetry-api>=1.27,<2",
+    "opentelemetry-sdk>=1.27,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "build>=1.2",
+    "import-linter>=2.0",
+]
+
+[project.scripts]
+purchase-os-server = "purchase_os.api.server:serve"
+purchase-os-mcp = "purchase_os.mcp_tools.server:serve_http"
+purchase-os-queue = "purchase_os.runtime.queue_worker:main"
+purchase-os-assistant-worker = "purchase_os.runtime.assistant_worker:main"
+purchase-os-registry = "purchase_os.runtime.registry_server:main"
+purchase-os-cli = "purchase_os.cli.main:main"
+purchase-os-clear = "purchase_os.cli.clear_tasks:clear_all"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml", "*.yml", "*.rego", "*.md", "*.json"]
+"purchase_os.resources" = ["knowledge/**/*"]
+
+[tool.pyright]
+extraPaths = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = ["__pycache__", ".tmp-test", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = false
+files = ["src/purchase_os"]
+
+[tool.importlinter]
+root_package = "purchase_os"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "tasks-is-pure"
+type = "forbidden"
+source_modules = ["purchase_os.tasks"]
+forbidden_modules = [
+    "purchase_os.assistant",
+    "purchase_os.procurement",
+    "purchase_os.work_orders",
+]
+
+[[tool.importlinter.contracts]]
+name = "business-does-not-import-storage"
+type = "forbidden"
+source_modules = [
+    "purchase_os.assistant",
+    "purchase_os.procurement",
+    "purchase_os.work_orders",
+]
+forbidden_modules = [
+    "purchase_os.tasks",
+    "purchase_os.persistence",
+]
+
+[[tool.importlinter.contracts]]
+name = "identity-does-not-import-paths"
+type = "forbidden"
+source_modules = ["purchase_os.identity"]
+forbidden_modules = ["purchase_os.paths"]
+
+[[tool.importlinter.contracts]]
+name = "assistant-does-not-import-procurement"
+type = "forbidden"
+source_modules = ["purchase_os.assistant"]
+forbidden_modules = ["purchase_os.procurement", "purchase_os.work_orders"]
+
+[[tool.importlinter.contracts]]
+name = "contract-does-not-import-mcp-tools"
+type = "forbidden"
+source_modules = ["purchase_os.contract"]
+forbidden_modules = ["purchase_os.mcp_tools"]
+
+[[tool.importlinter.contracts]]
+name = "business-does-not-import-api"
+type = "forbidden"
+source_modules = [
+    "purchase_os.assistant",
+    "purchase_os.procurement",
+    "purchase_os.work_orders",
+]
+forbidden_modules = [
+    "purchase_os.api",
+    "purchase_os.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "api-does-not-import-storage"
+type = "forbidden"
+source_modules = ["purchase_os.api"]
+forbidden_modules = [
+    "purchase_os.tasks",
+    "purchase_os.persistence",
+    "purchase_os.identity",
+    "purchase_os.assistant",
+    "purchase_os.procurement",
+    "purchase_os.work_orders",
+]

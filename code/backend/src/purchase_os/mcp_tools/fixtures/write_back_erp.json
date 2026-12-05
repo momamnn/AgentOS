@@ -1,0 +1,8 @@
+{
+  "说明": "只提供成功时的说明和延时。是否第一次创建仍由回写账决定。冲突和超时一次仍由调用参数决定。也可用 error 模拟失败。",
+  "responses": [
+    {"delay_ms": 0, "result": {"message": "purchase request created"}},
+    {"delay_ms": 0, "result": {"message": "purchase request created in plant ledger"}},
+    {"delay_ms": 300, "result": {"message": "purchase request created after ERP delay"}}
+  ]
+}

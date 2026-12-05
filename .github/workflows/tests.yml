@@ -1,0 +1,67 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PURCHASE_OS_APPROVAL_SECRET: "test-only-approval-secret"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Version consistency
+        run: |
+          python scripts/dev/version.py check --no-git
+          python - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          version = tomllib.loads(
+              pathlib.Path("code/backend/pyproject.toml").read_text(encoding="utf-8")
+          )["project"]["version"]
+          manifest_path = pathlib.Path("versions") / f"v{version}" / "manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["version"] == version, (manifest["version"], version)
+          assert manifest["counts"]["test_methods"] > 0
+          print(f"version {version} and manifest are consistent")
+          PY
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r code/backend/requirements.lock
+          python -m pip install -e "./code/backend[dev]"
+      - name: Lint (non-blocking)
+        continue-on-error: true
+        run: |
+          ruff check code/backend/src code/backend/tests
+          mypy code/backend/src/purchase_os
+      - name: Import boundaries (non-blocking)
+        continue-on-error: true
+        working-directory: code/backend
+        run: lint-imports
+      - name: Run tests with MCP
+        env:
+          AGENTOS_MCP_PORT: "8766"
+          PURCHASE_OS_APPROVAL_SECRET: "test-only-approval-secret"
+        run: |
+          python -m purchase_os.mcp_tools.server > /tmp/mcp.out.log 2>&1 &
+          mcp_pid=$!
+          trap 'kill "$mcp_pid" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import socket, sys, time
+          for _ in range(100):
+              try:
+                  socket.create_connection(("127.0.0.1", 8766), 1).close()
+                  sys.exit(0)
+              except OSError:
+                  time.sleep(0.3)
+          sys.exit(1)
+          PY
+          python -m unittest discover -s code/backend/tests -t code/backend

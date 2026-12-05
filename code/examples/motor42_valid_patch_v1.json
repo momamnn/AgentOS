@@ -1,0 +1,42 @@
+{
+  "patch_id": "patch_motor42_001",
+  "target_system": "ERP",
+  "target_object": "purchase_request",
+  "operation": "create",
+  "proposed_change": {
+    "material_id": "MOTOR-42",
+    "supplier_id": "SUP-ACME",
+    "quantity": 10,
+    "unit_price": 2850,
+    "budget_owner": "procurement_manager"
+  },
+  "evidence_refs": [
+    {
+      "evidence_id": "ev_inventory_motor42",
+      "source_system": "ERP",
+      "source_type": "inventory",
+      "title": "MOTOR-42 current inventory",
+      "version": "2026-05-27T09:00:00+08:00",
+      "summary": "Available inventory is 2 units; safety stock is 10."
+    },
+    {
+      "evidence_id": "ev_contract_sup_acme",
+      "source_system": "ContractHub",
+      "source_type": "contract",
+      "title": "SUP-ACME supply contract",
+      "version": "v3",
+      "summary": "Contract is valid; unit price is 2850."
+    },
+    {
+      "evidence_id": "ev_budget_motor42",
+      "source_system": "BudgetCenter",
+      "source_type": "budget",
+      "title": "MOTOR-42 procurement budget",
+      "version": "2026-Q2",
+      "summary": "Budget is available."
+    }
+  ],
+  "risk_level": "high",
+  "approval_required": true,
+  "idempotency_key": "purchase:MOTOR-42:SUP-ACME:20260527"
+}

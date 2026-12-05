@@ -1,0 +1,484 @@
+# 企业级工具注册中心的初始工具清单（P0）。
+# 这里只做工具盘点，不改变现有运行时。P1 会让 ToolRegistry 读取本文件。
+version: 1
+catalog_version: "2026-12-02"
+
+# 所有 MCP 工具都接受这些传输/身份字段；具体工具可在 input_schema 中覆盖。
+common_inputs:
+  traceparent:
+    type: string
+    required: false
+    description: W3C traceparent，用于跨 API、队列和 MCP 追踪
+  user_id:
+    type: string
+    required: false
+    description: 调用用户；默认 admin，仅用于演示
+  tenant_id:
+    type: string
+    required: false
+    description: 租户；由宿主传入，不能由模型自由填写
+
+tools:
+  - tool_id: procurement.inventory.query
+    display_name: 查询库存
+    description: 查询物料可用量和最低库存量；缺证时返回 missing=true。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: query_inventory
+    react_alias: inventory.query
+    react_required: [material_id]
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [request]
+      properties:
+        request:
+          type: object
+          required: [material_id]
+          properties:
+            request_id: { type: string }
+            material_id: { type: string }
+            supplier_id: { type: string }
+            quantity: { type: integer }
+            unit_price: { type: number }
+            tenant_id: { type: string }
+        controls:
+          type: object
+          required: false
+          description: 演示/测试用场景开关
+    output_schema:
+      type: object
+      properties:
+        material_id: { type: string }
+        available: { type: integer }
+        reorder_point: { type: integer }
+        missing: { type: boolean }
+        tenant_id: { type: string }
+        user_id: { type: string }
+    capabilities: [procurement:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: query_inventory
+
+  - tool_id: procurement.material.suppliers
+    display_name: 查询物料供应商绑定
+    description: 查询已绑定的物料编码和供应商；只返回对应关系，不生成采购申请。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: query_material_suppliers
+    react_alias: material.suppliers
+    react_required: []
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: []
+      properties: {}
+    output_schema:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              material_id: { type: string }
+              name: { type: string }
+              supplier_id: { type: string }
+              supplier_name: { type: string }
+        tenant_id: { type: string }
+    capabilities: [procurement:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: query_material_suppliers
+
+  - tool_id: procurement.contract.retrieve
+    display_name: 检索框架合同
+    description: 按供应商和物料检索框架合同摘要与合同 URI。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: retrieve_contract
+    react_alias: contract.retrieve
+    react_required: [material_id, supplier_id]
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [supplier_id, material_id]
+      properties:
+        supplier_id: { type: string }
+        material_id: { type: string }
+    output_schema:
+      type: object
+      properties:
+        evidence_id: { type: string }
+        source: { type: string }
+        summary: { type: string }
+        permission_tags: { type: array, items: { type: string } }
+        uri: { type: string }
+    capabilities: [procurement:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: retrieve_contract
+
+  - tool_id: procurement.budget.check
+    display_name: 核对预算
+    description: 核对申请单价是否超过预算单价。
+    owner: finance-platform
+    domain: procurement
+    mcp_name: check_budget
+    react_alias: budget.check
+    react_required: [material_id, unit_price]
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [request]
+      properties:
+        request:
+          type: object
+          required: [material_id, unit_price]
+          properties:
+            material_id: { type: string }
+            supplier_id: { type: string }
+            quantity: { type: integer }
+            unit_price: { type: number }
+            tenant_id: { type: string }
+    output_schema:
+      type: object
+      properties:
+        material_id: { type: string }
+        unit_price: { type: number }
+        budget_price: { type: number }
+        over_budget: { type: boolean }
+    capabilities: [finance:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: check_budget
+
+  - tool_id: procurement.supplier.risk
+    display_name: 查询供应商风险
+    description: 读取供应商风险分数和等级。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: supplier_risk
+    react_alias: supplier.risk
+    react_required: [material_id]
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [request]
+      properties:
+        request:
+          type: object
+          required: [supplier_id, material_id]
+          properties:
+            material_id: { type: string }
+            supplier_id: { type: string }
+            tenant_id: { type: string }
+    output_schema:
+      type: object
+      properties:
+        supplier_id: { type: string }
+        score: { type: integer }
+        level: { type: string }
+    capabilities: [procurement:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: supplier_risk
+
+  - tool_id: procurement.approval.request
+    display_name: 提交采购审批
+    description: 提交采购补丁审批；只返回是否批准，不颁发回写令牌。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: request_approval
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [patch]
+      properties:
+        patch:
+          type: object
+          description: BusinessPatch；包含 request、proposed_change、approval_token 和 idempotency_key
+        controls:
+          type: object
+          required: false
+    output_schema:
+      type: object
+      properties:
+        approval_id: { type: string }
+        approved: { type: boolean }
+        approver: { type: string }
+        reason: { type: string }
+    capabilities: [procurement:approve]
+    risk_level: medium
+    side_effect: approval
+    requires_approval: false
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: request_approval
+
+  - tool_id: procurement.erp.write
+    display_name: 回写 ERP
+    description: 把采购补丁写回 ERP；高风险写操作，需要一次性审批令牌。
+    owner: procurement-platform
+    domain: procurement
+    mcp_name: write_back_erp
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [patch]
+      properties:
+        patch:
+          type: object
+          description: BusinessPatch；必须带 approval_token 和 idempotency_key
+        controls:
+          type: object
+          required: false
+    output_schema:
+      type: object
+      properties:
+        write_id: { type: string }
+        target_system: { type: string }
+        target_object: { type: string }
+        idempotency_key: { type: string }
+        created: { type: boolean }
+        message: { type: string }
+        written_at: { type: number }
+    capabilities: [procurement:write]
+    risk_level: high
+    side_effect: write
+    requires_approval: true
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 30
+    handler: write_back_erp
+
+  - tool_id: work_order.equipment.profile
+    display_name: 查询设备档案
+    description: 查询设备型号、产线等档案信息。
+    owner: service-platform
+    domain: work_order
+    mcp_name: query_equipment_profile
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [equipment_id]
+      properties:
+        equipment_id: { type: string }
+    output_schema:
+      type: object
+      properties:
+        evidence_id: { type: string }
+        source: { type: string }
+        summary: { type: string }
+        permission_tags: { type: array, items: { type: string } }
+        uri: { type: string }
+    capabilities: [service:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: query_equipment_profile
+
+  - tool_id: work_order.equipment.history
+    display_name: 查询设备维修记录
+    description: 查询设备历史维修和检查记录。
+    owner: service-platform
+    domain: work_order
+    mcp_name: retrieve_repair_history
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [equipment_id]
+      properties:
+        equipment_id: { type: string }
+    output_schema:
+      type: object
+      properties:
+        evidence_id: { type: string }
+        source: { type: string }
+        summary: { type: string }
+        permission_tags: { type: array, items: { type: string } }
+        uri: { type: string }
+    capabilities: [service:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: retrieve_repair_history
+
+  - tool_id: knowledge.documents.search
+    display_name: 检索文档
+    description: 按查询词检索允许访问的文稿切片。
+    owner: knowledge-platform
+    domain: knowledge
+    mcp_name: search_documents
+    react_alias: documents.search
+    react_required: [material_id]
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string }
+        permission_tags:
+          type: array
+          items: { type: string }
+          required: false
+    output_schema:
+      type: object
+      properties:
+        citations:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: string }
+              summary: { type: string }
+              uri: { type: string }
+    capabilities: [document:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: true
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: search_documents
+
+  - tool_id: work_order.spare_parts.query
+    display_name: 查询备件
+    description: 按设备号和故障摘要查询备件编号。
+    owner: service-platform
+    domain: work_order
+    mcp_name: query_spare_parts
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [equipment_id, fault_summary]
+      properties:
+        equipment_id: { type: string }
+        fault_summary: { type: string }
+    output_schema:
+      type: object
+      properties:
+        parts:
+          type: array
+          items: { type: string }
+    capabilities: [service:read]
+    risk_level: low
+    side_effect: read
+    requires_approval: false
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: query_spare_parts
+
+  - tool_id: work_order.create
+    display_name: 创建 CRM 工单
+    description: 把工单补丁写入 CRM；高风险写操作，需要一次性审批令牌。
+    owner: service-platform
+    domain: work_order
+    mcp_name: create_work_order
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [patch]
+      properties:
+        patch:
+          type: object
+          description: BusinessPatch；必须带 approval_token 和 idempotency_key
+        controls:
+          type: object
+          required: false
+    output_schema:
+      type: object
+      properties:
+        write_id: { type: string }
+        target_system: { type: string }
+        target_object: { type: string }
+        idempotency_key: { type: string }
+        created: { type: boolean }
+        message: { type: string }
+        written_at: { type: number }
+    capabilities: [service:write]
+    risk_level: high
+    side_effect: write
+    requires_approval: true
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 30
+    handler: create_work_order
+
+  - tool_id: work_order.feedback.record
+    display_name: 记录现场反馈
+    description: 按租户和工单号记录现场反馈。
+    owner: service-platform
+    domain: work_order
+    mcp_name: record_field_feedback
+    react_alias: null
+    version: 1.0.0
+    status: active
+    input_schema:
+      type: object
+      required: [work_order_id, feedback]
+      properties:
+        work_order_id: { type: string }
+        feedback: { type: string }
+    output_schema:
+      type: object
+      properties:
+        evidence_id: { type: string }
+        source: { type: string }
+        summary: { type: string }
+        permission_tags: { type: array, items: { type: string } }
+        uri: { type: string }
+    capabilities: [service:write]
+    risk_level: low
+    side_effect: write
+    requires_approval: false
+    allowed_in_react: false
+    environments: [dev, staging, prod]
+    timeout_seconds: 10
+    handler: record_field_feedback

@@ -1,0 +1,8 @@
+{
+  "说明": "调用参数要求拒绝时，以调用参数为准。否则按这里的 approved 顺序返回。",
+  "responses": [
+    {"delay_ms": 0, "result": {"approved": true, "approver": "procurement_manager", "reason": "approved"}},
+    {"delay_ms": 0, "result": {"approver": "finance_manager", "reason": "within quarterly budget", "approved": true}},
+    {"delay_ms": 0, "result": {"approved": false, "approver": "procurement_manager", "reason": "budget owner rejected"}}
+  ]
+}

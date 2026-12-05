@@ -1,0 +1,12 @@
+# 助手三次结构化抽取的路由条件。模型档目录在 llm/routing.yaml。
+# 质量要求放在这里，新增任务类型不必改 model_route.rego 的任务质量表。
+task_type: assistant_slot_extraction
+required_quality: high
+risk_level: medium
+# 对话里可能出现客户名和价格，按机密数据路由，只有 private 部署的档能承接。
+data_sensitivity: confidential
+# 一次抽取按 2000 token 估费用；预算是一个数，超了就追问而不是降级。
+context_tokens: 2000
+budget_limit: 1.0
+# 暂时不支持降级：不够就停下来问用户。
+allow_quality_degradation: false

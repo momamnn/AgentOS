@@ -1,0 +1,51 @@
+# 运行数据
+/var/
+/data/
+.agentos-demo/
+.agently/
+.backup-src/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# 测试与构建缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.eggs/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tmp-*
+
+# 依赖
+node_modules/
+
+# 数据与密钥兜底
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 环境与编辑器
+.env
+.env.*
+!.env.example
+!.env.container.example
+certs/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,24 @@
+# 可选 AppArmor 覆盖层。
+# 仅适用于已加载 infra/security/apparmor/purchase-os-mcp 的 Linux 主机。
+
+services:
+  mcp-read:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./infra/security/seccomp-mcp.json
+      - apparmor=purchase-os-mcp
+  mcp-write:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./infra/security/seccomp-mcp.json
+      - apparmor=purchase-os-mcp
+  queue-worker:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./infra/security/seccomp-mcp.json
+      - apparmor=purchase-os-mcp
+  assistant-worker:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./infra/security/seccomp-mcp.json
+      - apparmor=purchase-os-mcp

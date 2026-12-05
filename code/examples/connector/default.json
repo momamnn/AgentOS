@@ -1,0 +1,6 @@
+{
+  "fail_writeback_once": false,
+  "reject_approval": false,
+  "force_conflict": false,
+  "missing_evidence": false
+}

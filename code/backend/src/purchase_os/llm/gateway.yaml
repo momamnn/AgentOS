@@ -1,0 +1,11 @@
+# 网关的运营开关：配额与缓存。改这个文件即可调整，不用改代码。
+# 配额按租户统计当天已生效的调用（llm_usage 里 called=1 的行）。
+quota:
+  enabled: true
+  daily_calls: 500
+  daily_tokens: 500000
+# 缓存只在当前进程内生效，键里带租户；只缓存结构化抽取结果。
+cache:
+  enabled: true
+  ttl_seconds: 60
+  max_entries: 128

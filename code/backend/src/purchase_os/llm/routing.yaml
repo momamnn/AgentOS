@@ -1,0 +1,33 @@
+# 模型档目录。别名、质量、上下文、单价和版本供路由选用。
+# 任务类型、模型预算和是否降级由调用方传入，不写在这里。
+adapter_version: "1"
+settings_version: "1"
+routing_strategy: host-quality-budget
+profiles:
+  - name: profile-small-cost-guard-v1
+    alias: small-cost-guard
+    version: v1
+    quality_tier: standard
+    max_context: 8000
+    cost_per_1k_tokens: 0.01
+    deployment: private
+    allowed_data_level: internal
+    upstream_model: deepseek-v4-flash
+  - name: profile-high-v1
+    alias: high
+    version: v1
+    quality_tier: high
+    max_context: 16000
+    cost_per_1k_tokens: 0.02
+    deployment: private
+    allowed_data_level: internal
+    upstream_model: deepseek-v4-flash
+  - name: profile-private-reviewer-v1
+    alias: private-reviewer
+    version: v1
+    quality_tier: frontier
+    max_context: 64000
+    cost_per_1k_tokens: 0.2
+    deployment: private
+    allowed_data_level: confidential
+    upstream_model: deepseek-v4-flash

@@ -1,0 +1,26 @@
+{
+  "patch_id": "patch_motor42_semantic_bad_001",
+  "target_system": "ERP",
+  "target_object": "purchase_request",
+  "operation": "create",
+  "proposed_change": {
+    "material_id": "MOTOR-42",
+    "supplier_id": "MOTOR-42",
+    "quantity": 1000,
+    "unit_price": 3100,
+    "budget_owner": "procurement_manager"
+  },
+  "evidence_refs": [
+    {
+      "evidence_id": "ev_inventory_motor42",
+      "source_system": "ERP",
+      "source_type": "inventory",
+      "title": "MOTOR-42 current inventory",
+      "version": "2026-05-27T09:00:00+08:00",
+      "summary": "Available inventory is 2 units; safety stock is 10."
+    }
+  ],
+  "risk_level": "high",
+  "approval_required": true,
+  "idempotency_key": "purchase:MOTOR-42:MOTOR-42:20260527"
+}
