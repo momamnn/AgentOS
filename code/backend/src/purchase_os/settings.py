@@ -640,7 +640,7 @@ def settings() -> Settings:
     if _settings is not None:
         return _settings
     if _cached_settings is None:
-        _cached_settings = validate_settings(load_settings())
+        _cached_settings = _validate_settings(load_settings())
     return _cached_settings
 
 
@@ -661,8 +661,14 @@ def set_settings(value: Settings | None) -> None:
 
 
 def validate_settings(value: Settings | None = None) -> Settings:
-    """启动前校验目录和显式前端路径；失败抛 SettingsError。"""
-    found = value or settings()
+    """校验给定配置；未给定时校验当前缓存配置。"""
+    if value is None:
+        value = settings()
+    return _validate_settings(value)
+
+
+def _validate_settings(found: Settings) -> Settings:
+    """纯校验入口；不读取全局缓存，避免与 settings() 互相递归。"""
     if found.server.frontend_dir is not None and not found.server.frontend_dir.is_dir():
         raise SettingsError(f"前端目录不存在：{found.server.frontend_dir}")
     if not found.approval.secret.strip():
@@ -706,7 +712,7 @@ def validate_settings(value: Settings | None = None) -> Settings:
 
 def effective_config(value: Settings | None = None) -> str:
     """启动日志用的有效配置摘要；不包含任何密钥。"""
-    found = value or settings()
+    found = settings() if value is None else value
     frontend = str(found.server.frontend_dir) if found.server.frontend_dir else "自动查找"
     live = "未设置" if found.llm.live is None else str(found.llm.live).lower()
     return " ".join(

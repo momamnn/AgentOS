@@ -348,6 +348,19 @@ class SettingsTests(unittest.TestCase):
             with self.assertRaises(SettingsError):
                 settings()
 
+    def test_settings_validation_does_not_recurse(self) -> None:
+        env = {
+            "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
+            "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+        }
+        with patch.dict(os.environ, env, clear=True):
+            set_settings(None)
+            first = settings()
+            self.assertIs(settings(), first)
+            self.assertIs(validate_settings(), first)
+            self.assertIs(validate_settings(first), first)
+            self.assertTrue(effective_config().startswith("server="))
+
     def test_settings_are_cached_until_reload(self) -> None:
         with patch.dict(os.environ, {"PURCHASE_OS_PORT": "9100"}):
             first = settings()
