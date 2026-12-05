@@ -2,11 +2,11 @@
 
 这个目录把采购申请、设备工单和采购意向助手放在一起。采购和工单走同一套收下、入队、执行的路径。助手先把一轮对话收成采购 JSON，用户再单独提交，才会进入采购队列。库存、合同、预算可以由用户在对话里询问，结果不写进采购单；采购流程自己取证时仍由后端查询。
 
-版本基线、修订记录与自动清单见 [versions/](../versions/README.md)；后续变化先写进那里，其他文档引用它。
+版本基线、修订记录与自动清单见 [versions/](../versions/README.md)；项目规则见 [AGENTS.md](../AGENTS.md) 与 [rules/50-change-management.md](../rules/50-change-management.md)。当前开发版本 `0.1.3`（待提交），发布基线 `v0.1.1`。后续变化先写进 `versions/`，本地方案记录放 `修改记录/`（不提交 git）。
 
 采购会做补丁校验、编排、OPA 授权、MCP 取证、回写 ERP、任务入库和观测。设备工单会做故障取证、人工确认、回写 CRM。工单不调用 OPA。
 
-更细的规则在上一级 `功能整合/文档/`，其中对话怎么变成采购见 `助手对话规则.md`，账号权限见 `登录与采购权限.md`。本仓库的架构说明在 [流程编排](docs/architecture/流程编排.md)，工具调用回路与 ReAct 的对比在 [工具调用回路](docs/architecture/工具调用回路.md)，MCP 集成在 [MCP集成概念与实现](docs/architecture/MCP集成概念与实现.md)，Session 与记忆分层在 [Session与记忆分层](docs/architecture/Session与记忆分层.md)，完整会话与存储说明在 [Session会话管理与记忆分层存储](docs/architecture/Session会话管理与记忆分层存储.md)，多层记忆与自成长策略在 [多层记忆与自成长策略](docs/architecture/多层记忆与自成长策略.md)，模式边界在 [模式边界](docs/architecture/模式边界.md)，模式实现与调用链在 [模式实现与调用链](docs/architecture/模式实现与调用链.md)，工具盘点在 [工具盘点](docs/architecture/工具盘点.md)，工具注册中心在 [工具注册中心](docs/architecture/工具注册中心.md)，注册中心概念与实现在 [工具注册中心概念与实现](docs/architecture/工具注册中心概念与实现.md)，依赖规则在 [依赖关系](docs/architecture/依赖关系.md)，配置层说明在 [配置架构](docs/architecture/配置架构.md)，工具权限规则在 [工具权限](docs/security/工具权限.md)，受控执行与沙盒设计在 [执行沙盒](docs/security/执行沙盒.md)，完整设计说明在 [受控环境与沙盒设计](docs/security/受控环境与沙盒设计.md)，运行时安全与供应链在 [运行时安全](docs/security/运行时安全.md)，完整配置项见 [配置说明](docs/配置说明.md)，配置层设计与取舍见 [配置层设计与优劣](docs/配置层设计与优劣.md)，环境变量参考见 [环境变量参考](docs/环境变量参考.md)，TOML 与打包配置见 [TOML与pyproject配置说明](docs/TOML与pyproject配置说明.md)，登录实现见 [登录功能实现](docs/登录功能实现.md)，使用说明与页面职责见 [使用说明](docs/使用说明.md)，项目学习路线见 [项目学习指南](docs/项目学习指南.md)，生产级差距评估见 [生产级差距评估](docs/生产级差距评估.md)，当前功能收口说明在 [功能收口](docs/planning/功能收口.md)，历史修改与验证清单在 [待办事项](docs/planning/待办事项.md)，执行与验证方法在 [执行与验证](docs/执行与验证.md)。
+项目规则见 [AGENTS.md](../AGENTS.md) 与 [rules/50-change-management.md](../rules/50-change-management.md)。旧版业务说明在根目录 [文档/](../文档/)（历史记录）；其中对话怎么变成采购见 `助手对话规则.md`，账号权限见 `登录与采购权限.md`。本仓库的架构说明在 [流程编排](docs/architecture/流程编排.md)，工具调用回路与 ReAct 的对比在 [工具调用回路](docs/architecture/工具调用回路.md)，MCP 集成在 [MCP集成概念与实现](docs/architecture/MCP集成概念与实现.md)，Session 与记忆分层在 [Session与记忆分层](docs/architecture/Session与记忆分层.md)，完整会话与存储说明在 [Session会话管理与记忆分层存储](docs/architecture/Session会话管理与记忆分层存储.md)，多层记忆与自成长策略在 [多层记忆与自成长策略](docs/architecture/多层记忆与自成长策略.md)，模式边界在 [模式边界](docs/architecture/模式边界.md)，模式实现与调用链在 [模式实现与调用链](docs/architecture/模式实现与调用链.md)，工具盘点在 [工具盘点](docs/architecture/工具盘点.md)，工具注册中心在 [工具注册中心](docs/architecture/工具注册中心.md)，注册中心概念与实现在 [工具注册中心概念与实现](docs/architecture/工具注册中心概念与实现.md)，依赖规则在 [依赖关系](docs/architecture/依赖关系.md)，配置层说明在 [配置架构](docs/architecture/配置架构.md)，工具权限规则在 [工具权限](docs/security/工具权限.md)，受控执行与沙盒设计在 [执行沙盒](docs/security/执行沙盒.md)，完整设计说明在 [受控环境与沙盒设计](docs/security/受控环境与沙盒设计.md)，运行时安全与供应链在 [运行时安全](docs/security/运行时安全.md)，完整配置项见 [配置说明](docs/配置说明.md)，配置层设计与取舍见 [配置层设计与优劣](docs/配置层设计与优劣.md)，环境变量参考见 [环境变量参考](docs/环境变量参考.md)，TOML 与打包配置见 [TOML与pyproject配置说明](docs/TOML与pyproject配置说明.md)，登录实现见 [登录功能实现](docs/登录功能实现.md)，使用说明与页面职责见 [使用说明](docs/使用说明.md)，项目学习路线见 [项目学习指南](docs/项目学习指南.md)，生产级差距评估见 [生产级差距评估](docs/生产级差距评估.md)，当前功能收口说明在 [功能收口](docs/planning/功能收口.md)，历史修改与验证清单在 [待办事项](docs/planning/待办事项.md)，执行与验证方法在 [执行与验证](docs/执行与验证.md)。
 
 ## 目录
 
@@ -19,6 +19,14 @@
 | `backend/src/purchase_os/runtime/queue_worker.py` | 常驻队列。取出任务号后执行采购或工单 |
 | `backend/src/purchase_os/assistant/` | 采购意向助手：计划、goal、确认、提交 |
 | `frontend/` | 界面。页面在 `index.html`，脚本和样式在 `static/` |
+| `../AGENTS.md` | DSH 自动加载的项目规则入口 |
+| `../rules/` | 规则库：变更管理、脚本约定等 |
+| `../versions/` | 版本基线、CHANGELOG、自动清单 |
+| `../修改记录/` | 本地修改记录（gitignore，不提交） |
+| `../environment.yml` | 命名 conda 环境 `purchase-os` |
+| `../scripts/dev/setup-conda-env.ps1` | 创建/补装 conda 环境 |
+| `../.github/workflows/` | CI：测试、版本/清单检查、容器安全 |
+| `scripts/dev/run_tests.py` | 全量测试入口（隔离 MCP） |
 | `examples/` | 采购申请、授权范围、连接器开关、补丁和工单样例 |
 | `backend/src/purchase_os/resources/knowledge/materials/` | RAG 用的文稿 |
 | `var/tasks.sqlite3` | 采购和工单任务库（运行数据，gitignore） |
@@ -32,7 +40,7 @@
 仓库根提供命名环境 `purchase-os`（Python 3.11）：
 
 ```powershell
-# 在仓库根目录执行；会创建环境并安装 requirements.lock 与 backend[dev]
+# 在仓库根目录执行；会创建环境并安装 requirements.lock 与 code/backend[dev]
 powershell -ExecutionPolicy Bypass -File scripts/dev/setup-conda-env.ps1
 conda activate purchase-os
 ```
@@ -46,9 +54,9 @@ python -m pip install -r code/backend/requirements.lock
 python -m pip install -e "code/backend[dev]"
 ```
 
-进入环境后，在 `code/` 目录执行后面的安装与启动命令。当前机器环境位置：`D:\conda_envs\purchase-os`。如果 `conda` 不在 PATH，用 Anaconda Prompt 执行，或直接调用 `C:\ProgramData\Anaconda3\Scripts\conda.exe`。
+进入环境后，在 `code/` 目录执行后面的安装与启动命令。当前机器环境位置：`D:\conda_envs\purchase-os`。如果 `conda` 不在 PATH，用 Anaconda Prompt 执行，或直接调用 `C:\ProgramData\Anaconda3\Scripts\conda.exe`。使用 `setup-conda-env.ps1` 时依赖已经装好；只有手动创建环境时才需要执行上面的 `pip install`。
 
-页面和登录由同一个进程提供。先安装后端包：
+页面和登录由同一个进程提供。不用 conda 时，在 `code/` 目录安装后端包：
 
 ```text
 python -m pip install -r backend/requirements.lock
@@ -233,7 +241,19 @@ purchase-os-clear
 
 ## 测试
 
-在本目录执行：
+在 `code/` 目录执行完整测试（会启动隔离 MCP，默认端口 8766）：
+
+```text
+python scripts/dev/run_tests.py
+```
+
+当前基线：`Ran 362 tests — OK (skipped=1)`，退出码 `0`。Windows 下也可以用：
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts/dev/test.ps1
+```
+
+直接跑 unittest 时：
 
 ```text
 python -m unittest discover -s backend/tests -t backend
@@ -245,10 +265,4 @@ python -m unittest discover -s backend/tests -t backend
 
 也可以只跑一个文件：`cd backend; python -m unittest tests.test_purchase -v`。
 
-Windows 下可以用脚本一键起隔离 MCP、跑测试并清理：
-
-```text
-powershell -ExecutionPolicy Bypass -File scripts/dev/test.ps1
-```
-
-采购、工单和助手查询需要 MCP 已启动。助手的槽位和确认测试不启动 MCP，它们使用进程内连接器。
+CI 在仓库根 `.github/workflows/tests.yml`：安装 `code/backend`，执行版本/清单检查，再跑 362 个测试。采购、工单和助手查询需要 MCP 已启动；助手的槽位和确认测试不启动 MCP，它们使用进程内连接器。
