@@ -13,7 +13,7 @@ DSH 不会自动加载本目录。DSH 自动加载的是项目根到当前工作
 
 ## 当前规则
 
-- [`50-change-management.md`](50-change-management.md)：不考虑兼容、修改记录、整体检查。
+- [`50-change-management.md`](50-change-management.md)：不考虑兼容、修改记录、整体检查、修改完成自动提交。
 
 ## 建议结构
 
@@ -24,7 +24,7 @@ DSH 不会自动加载本目录。DSH 自动加载的是项目根到当前工作
 | `20-architecture.md` | 分层、依赖方向、模块边界 |
 | `30-workflow.md` | 安装、运行、测试、清理命令 |
 | `40-conventions.md` | 编码、文档、提交与评审约定 |
-| `50-change-management.md` | 变更管理：兼容、记录、整体检查 |
+| `50-change-management.md` | 变更管理：兼容、记录、整体检查、自动提交 |
 
 ## 维护约定
 

@@ -30,6 +30,25 @@
 
 检查结果写回对应的 `修改记录/YYYY-MM-DD-主题.md`。
 
+## 4. 修改完成自动提交 git
+
+- **代码或受控文档修改完成、且上面的整体检查通过后，默认自动执行 `git commit`**，不需要用户再次提醒。
+- 提交日志使用中文，概括本次修改的目的；不要只写“update”“fix”或一串文件名。例如：
+  - `更新项目 README，补充规则、目录、conda 与 362 测试基线`
+  - `新增修改完成后自动提交规则`
+- 提交前按版本规则更新版本号，保证 `z` 与总提交数一致。
+- 只提交受控内容；`修改记录/`、`code/var/`、`.var-backup/`、缓存、密钥不提交。
+- 默认只 `commit`，不自动 `push`；推送远程需要用户明确要求。
+- 用户明确说“不要提交”“先别提交”或处于草稿阶段时，不自动提交。
+
+受控内容包括：
+
+```text
+code/backend/src、code/backend/tests、code/frontend、code/scripts、scripts、
+environment.yml、code/backend/pyproject.toml 等项目代码与配置；
+AGENTS.md、rules/、versions/、code/README.md、code/docs/、文档/ 等受控文档。
+```
+
 ## 版本与基线
 
 版本规则、发布流程和基线文档见 [`versions/README.md`](versions/README.md)。后续变化优先写进 `versions/`，其他位置只引用。

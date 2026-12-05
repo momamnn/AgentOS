@@ -1,0 +1,20 @@
+{
+  "version": "0.1.4",
+  "generated_at": "2026-12-05T10:17:30+00:00",
+  "python": "3.13.9",
+  "counts": {
+    "source_files": 147,
+    "source_lines": 23841,
+    "test_files": 61,
+    "test_methods": 362,
+    "markdown_files": 63,
+    "tools": 13,
+    "api_paths": 36,
+    "env_names": 85
+  },
+  "hashes": {
+    "pyproject": "a0f0d1b2e00c5a5fd99229ab554efc886ace25b14ae56e7f7f540be6519c4f8f",
+    "requirements": "a78cd9370d160e58370454f405fc86f82bcb0fd129e747b5d4be224931221836",
+    "tree": "4af584996121d98bd458420f1d3933a600f347a02d67c5f4b6ee96037d936b8a"
+  }
+}
