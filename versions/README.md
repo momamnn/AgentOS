@@ -4,7 +4,7 @@
 
 当前基线：[`v0.1.1`](v0.1.1/BASELINE.md)。
 
-最新开发补丁：[`v0.1.4`](v0.1.4/CHANGELOG.md)（修改完成自动提交规则）。
+最新开发补丁：[`v0.1.5`](v0.1.5/CHANGELOG.md)（规则入口重构）。
 
 ## 1. 版本号规则
 
@@ -117,8 +117,12 @@ versions/
 │  ├─ CHANGELOG.md           # code/README.md 更新
 │  ├─ INVENTORY.md           # 生成
 │  └─ manifest.json          # 生成
-└─ v0.1.4/
-   ├─ CHANGELOG.md           # 修改完成自动提交规则
+├─ v0.1.4/
+│  ├─ CHANGELOG.md           # 修改完成自动提交规则
+│  ├─ INVENTORY.md           # 生成
+│  └─ manifest.json          # 生成
+└─ v0.1.5/
+   ├─ CHANGELOG.md           # 规则入口重构
    ├─ INVENTORY.md           # 生成
    └─ manifest.json          # 生成
 ```
@@ -146,3 +150,4 @@ versions/
 | `v0.1.2` | 2026-12-05 | 开发补丁（未发布） | 命名 conda 环境 `purchase-os`、环境文件与安装脚本 |
 | `v0.1.3` | 2026-12-05 | 开发补丁（未发布） | 更新 `code/README.md`：规则、目录、conda、362 测试与 CI |
 | `v0.1.4` | 2026-12-05 | 开发补丁（未发布） | 新增修改完成自动提交规则（中文提交日志） |
+| `v0.1.5` | 2026-12-05 | 开发补丁（未发布） | 规则入口重构：`AGENTS.md` 为唯一规则来源 |
