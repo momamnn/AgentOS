@@ -98,13 +98,16 @@ def _mcp_user_tokens() -> Mapping[str, Mapping[str, str]]:
         token_text = str(token or "").strip()
         if not token_text or not isinstance(claims, dict):
             raise SettingsError("AGENTOS_MCP_USER_TOKENS 的 token/claims 不合法")
-        result[token_text] = MappingProxyType(
-            {
-                str(key): str(value)
-                for key, value in claims.items()
-                if str(key).strip() and str(value).strip()
-            }
-        )
+        if not claims:
+            raise SettingsError("AGENTOS_MCP_USER_TOKENS 的 claims 不能为空")
+        normalized: dict[str, str] = {}
+        for key, value in claims.items():
+            key_text = str(key).strip()
+            value_text = str(value).strip()
+            if not key_text or not value_text:
+                raise SettingsError("AGENTOS_MCP_USER_TOKENS 的 claim 不能为空")
+            normalized[key_text] = value_text
+        result[token_text] = MappingProxyType(normalized)
     return MappingProxyType(result)
 
 
@@ -578,6 +581,7 @@ def _assistant_settings() -> AssistantSettings:
             "ASSISTANT_CONFLICT_FAILURE_THRESHOLD",
             0.2,
             minimum=0.0,
+            maximum=1.0,
         ),
         conflict_alert_min_operations=_int(
             "ASSISTANT_CONFLICT_ALERT_MIN_OPERATIONS",
@@ -614,7 +618,11 @@ def _session_settings() -> SessionSettings:
 
 
 def load_settings() -> Settings:
-    """从当前环境变量读取一次运行时配置；先加载 .env。"""
+    """解析环境变量并加载 .env；只做解析和单字段范围校验。
+
+    不校验审批密钥、不创建数据目录，也不做跨字段校验；这些由
+    settings() 的缓存初始化或 validate_settings() 负责。
+    """
     _load_dotenv()
     return Settings(
         data=_data_settings(),
@@ -635,7 +643,12 @@ _cached_settings: Settings | None = None
 
 
 def settings() -> Settings:
-    """返回显式注入或启动后缓存的配置；只有 reload_settings 会刷新。"""
+    """返回显式注入或启动后缓存的配置。
+
+    显式注入由 set_settings() 放入，不在 settings() 里校验；环境变量
+    快照在首次写入缓存前由 _validate_settings() 校验。只有
+    reload_settings() 或 set_settings() 会改变返回对象。
+    """
     global _cached_settings
     if _settings is not None:
         return _settings
@@ -654,21 +667,24 @@ def reload_settings() -> Settings:
 
 
 def set_settings(value: Settings | None) -> None:
-    """测试或启动装配替换配置；传 None 清除缓存。"""
+    """测试注入配置：传入对象不校验；传 None 取消注入并清掉环境快照。"""
     global _settings, _cached_settings
     _settings = value
     _cached_settings = None
 
 
 def validate_settings(value: Settings | None = None) -> Settings:
-    """校验给定配置；未给定时校验当前缓存配置。"""
-    if value is None:
-        value = settings()
-    return _validate_settings(value)
+    """校验并返回。无参时校验当前生效配置；已缓存的环境快照不重复校验。"""
+    if value is not None:
+        return _validate_settings(value)
+    current = settings()
+    if _settings is not None:
+        return _validate_settings(current)
+    return current
 
 
 def _validate_settings(found: Settings) -> Settings:
-    """纯校验入口；不读取全局缓存，避免与 settings() 互相递归。"""
+    """校验配置并确保数据目录可写；不读取 settings() 缓存。"""
     if found.server.frontend_dir is not None and not found.server.frontend_dir.is_dir():
         raise SettingsError(f"前端目录不存在：{found.server.frontend_dir}")
     if not found.approval.secret.strip():
@@ -691,12 +707,22 @@ def _validate_settings(found: Settings) -> Settings:
         raise SettingsError("AGENTOS_MCP_JWT_PUBLIC_KEY 和 AGENTOS_MCP_JWT_JWKS_URI 只能设置一个")
     if found.mcp.tool_set not in {"all", "read", "write"}:
         raise SettingsError("PURCHASE_OS_MCP_TOOL_SET 只能是 all/read/write")
+    if not str(found.mcp.path).startswith("/"):
+        raise SettingsError("AGENTOS_MCP_PATH 必须以 / 开头")
+    for token, claims in found.mcp.user_tokens.items():
+        if not str(token).strip() or not isinstance(claims, Mapping) or not claims:
+            raise SettingsError("AGENTOS_MCP_USER_TOKENS 的 token/claims 不能为空")
+        for key, value in claims.items():
+            if not str(key).strip() or not str(value).strip():
+                raise SettingsError("AGENTOS_MCP_USER_TOKENS 的 claim 不能为空")
     if found.mcp.max_tenant_concurrency > found.mcp.max_concurrency:
         raise SettingsError(
             "AGENTOS_MCP_MAX_TENANT_CONCURRENCY 不能大于 AGENTOS_MCP_MAX_CONCURRENCY"
         )
     if found.session.ttl_seconds <= 0:
         raise SettingsError("PURCHASE_OS_SESSION_TTL_SECONDS 必须大于 0")
+    if found.worker.max_retry_seconds < found.worker.retry_seconds:
+        raise SettingsError("PURCHASE_OS_WORKER_MAX_RETRY 不能小于 PURCHASE_OS_WORKER_RETRY")
     if not 0.0 <= found.assistant.conflict_failure_threshold <= 1.0:
         raise SettingsError("ASSISTANT_CONFLICT_FAILURE_THRESHOLD 必须在 0-1 之间")
 

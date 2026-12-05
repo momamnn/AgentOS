@@ -361,6 +361,84 @@ class SettingsTests(unittest.TestCase):
             self.assertIs(validate_settings(first), first)
             self.assertTrue(effective_config().startswith("server="))
 
+    def test_validation_cache_is_not_revalidated(self) -> None:
+        env = {
+            "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
+            "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+        }
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch.object(
+                settings_module,
+                "_validate_settings",
+                wraps=settings_module._validate_settings,
+            ) as validator,
+        ):
+            set_settings(None)
+            first = settings()
+            self.assertIs(validate_settings(), first)
+            self.assertEqual(validator.call_count, 1)
+
+    def test_injected_settings_are_not_validated_by_settings(self) -> None:
+        base = load_settings()
+        bad = Settings(
+            server=ServerSettings(),
+            mcp=McpSettings(),
+            worker=WorkerSettings(),
+            llm=LlmSettings(),
+            opa=OpaSettings(),
+            approval=ApprovalSettings(),
+            data=base.data,
+        )
+        set_settings(bad)
+        self.assertIs(settings(), bad)
+        with self.assertRaises(SettingsError):
+            validate_settings()
+        self.assertIs(settings(), bad)
+
+    def test_conflict_threshold_upper_bound(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"ASSISTANT_CONFLICT_FAILURE_THRESHOLD": "1.5"},
+            clear=False,
+        ):
+            with self.assertRaises(SettingsError):
+                load_settings()
+
+    def test_worker_retry_upper_bound(self) -> None:
+        env = {
+            "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
+            "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "PURCHASE_OS_WORKER_RETRY": "5",
+            "PURCHASE_OS_WORKER_MAX_RETRY": "1",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            set_settings(None)
+            with self.assertRaises(SettingsError):
+                settings()
+
+    def test_mcp_path_requires_leading_slash(self) -> None:
+        env = {
+            "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
+            "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "AGENTOS_MCP_PATH": "mcp",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            set_settings(None)
+            with self.assertRaises(SettingsError):
+                settings()
+
+    def test_mcp_user_token_empty_claim_rejected(self) -> None:
+        for raw in ('{"token": {"": "x"}}', '{"token": {}}'):
+            with self.subTest(raw=raw):
+                with patch.dict(
+                    os.environ,
+                    {"AGENTOS_MCP_USER_TOKENS": raw},
+                    clear=True,
+                ):
+                    with self.assertRaises(SettingsError):
+                        load_settings()
+
     def test_settings_are_cached_until_reload(self) -> None:
         with patch.dict(os.environ, {"PURCHASE_OS_PORT": "9100"}):
             first = settings()
