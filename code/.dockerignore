@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.container.example
+!.env.secrets.example
+!.env.container.secrets.example
 .agently
 .agentos-demo
 .venv

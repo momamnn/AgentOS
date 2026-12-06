@@ -25,35 +25,91 @@ class SettingsError(ValueError):
 _dotenv_loaded = False
 logger = logging.getLogger(__name__)
 
+_SECRET_KEYS = frozenset(
+    {
+        "OPENAI_API_KEY",
+        "ASSISTANT_EMBEDDING_API_KEY",
+        "PURCHASE_OS_APPROVAL_SECRET",
+        "AGENTOS_MCP_TOKEN",
+        "AGENTOS_MCP_TOKENS",
+        "AGENTOS_MCP_USER_TOKENS",
+        "AGENTOS_MCP_ROUTES",
+        "AGENTOS_MCP_READ_TOKEN",
+        "AGENTOS_MCP_WRITE_TOKEN",
+        "PURCHASE_OS_REGISTRY_TOKEN",
+    }
+)
 
-def _load_dotenv() -> None:
-    """加载 .env：显式路径优先，其次项目根，最后当前目录。真实环境变量优先。"""
-    global _dotenv_loaded
-    if _dotenv_loaded:
-        return
-    from dotenv import load_dotenv
 
+def _secrets_disabled() -> bool:
+    return _env("PURCHASE_OS_SECRETS_DISABLE").lower() in {"1", "true", "yes", "on"}
+
+
+def _find_secrets_file() -> Path | None:
+    explicit = _env("PURCHASE_OS_SECRETS_FILE")
+    if explicit:
+        path = Path(explicit).expanduser()
+        if not path.is_file():
+            raise SettingsError(f"PURCHASE_OS_SECRETS_FILE 文件不存在：{path}")
+        return path
+    start = Path(__file__).resolve().parent
+    for directory in (start, *start.parents):
+        candidate = directory / ".env.secrets"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _find_config_env_file() -> Path | None:
     explicit = _env("PURCHASE_OS_ENV_FILE")
     if explicit:
         path = Path(explicit).expanduser()
         if not path.is_file():
             raise SettingsError(f"PURCHASE_OS_ENV_FILE 文件不存在：{path}")
-        load_dotenv(path, override=False)
-        logger.info("已加载环境文件：%s", path)
-        _dotenv_loaded = True
-        return
-
-    candidates = []
+        return path
     source = _source_root()
+    candidates = []
     if source is not None:
         candidates.append(source / ".env")
     candidates.append(Path.cwd() / ".env")
     for path in candidates:
         if path.is_file():
-            load_dotenv(path, override=False)
-            logger.info("已加载环境文件：%s", path)
-            _dotenv_loaded = True
-            return
+            return path
+    return None
+
+
+def _reject_secret_keys(path: Path) -> None:
+    from dotenv import dotenv_values
+
+    found = sorted(set(dotenv_values(path)) & _SECRET_KEYS)
+    if found:
+        names = "、".join(found)
+        raise SettingsError(f"{path} 包含密钥变量 {names}；请移到 .env.secrets")
+
+
+def _load_env_file(path: Path, kind: str) -> None:
+    from dotenv import load_dotenv
+
+    load_dotenv(path, override=False)
+    logger.info("已加载%s文件：%s", kind, path)
+
+
+def load_environment_files() -> None:
+    """加载 .env.secrets 和 .env；真实环境变量优先，进程内只加载一次。"""
+    global _dotenv_loaded
+    if _dotenv_loaded:
+        return
+
+    if not _secrets_disabled():
+        secrets = _find_secrets_file()
+        if secrets is not None:
+            _load_env_file(secrets, "密钥")
+
+    config = _find_config_env_file()
+    if config is not None:
+        _reject_secret_keys(config)
+        _load_env_file(config, "环境")
+
     _dotenv_loaded = True
 
 
@@ -623,7 +679,7 @@ def load_settings() -> Settings:
     不校验审批密钥、不创建数据目录，也不做跨字段校验；这些由
     settings() 的缓存初始化或 validate_settings() 负责。
     """
-    _load_dotenv()
+    load_environment_files()
     return Settings(
         data=_data_settings(),
         server=_server_settings(),

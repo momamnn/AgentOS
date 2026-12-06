@@ -42,6 +42,8 @@ os.environ.setdefault("PURCHASE_OS_NUMBER_DB", os.path.join(_RUNTIME, "document_
 os.environ.setdefault("PURCHASE_OS_SNAPSHOT_DIR", os.path.join(_RUNTIME, "memory_store"))
 os.environ.setdefault("PURCHASE_OS_USAGE_DB", os.path.join(_RUNTIME, "llm_usage.sqlite3"))
 os.environ.setdefault("PURCHASE_OS_ASSISTANT_DIR", os.path.join(_RUNTIME, "assistant"))
+# 测试不读取开发机上游的 .env.secrets，避免误用真实密钥。
+os.environ.setdefault("PURCHASE_OS_SECRETS_DISABLE", "1")
 
 # settings() 现在是启动快照；每个测试前清空缓存，避免 patch.dict 的环境残留。
 _original_test_run = unittest.TestCase.run

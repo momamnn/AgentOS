@@ -64,9 +64,11 @@ def main() -> int:
     env["AGENTOS_MCP_PORT"] = str(PORT)
     env["PURCHASE_OS_DATA_DIR"] = str(MCP_DATA)
     env["PURCHASE_OS_APPROVAL_SECRET"] = "test-only-approval-secret"
+    env["PURCHASE_OS_SECRETS_DISABLE"] = "1"
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
     os.environ["AGENTOS_MCP_PORT"] = str(PORT)
     os.environ["PURCHASE_OS_APPROVAL_SECRET"] = "test-only-approval-secret"
+    os.environ["PURCHASE_OS_SECRETS_DISABLE"] = "1"
     mcp = subprocess.Popen(
         [sys.executable, "-m", "purchase_os.mcp_tools.server"],
         cwd=str(ROOT),

@@ -1,16 +1,22 @@
-# 构建并启动 MCP、queue worker、assistant worker 和 OPA。
-# 用法：
-#   Copy-Item .env.container.example .env
+# Build and start MCP, queue worker, assistant worker and OPA.
+# Usage:
+#   Copy-Item .env.container.example .env.container
+#   Copy-Item .env.container.secrets.example .env.container.secrets
 #   powershell -ExecutionPolicy Bypass -File scripts/ops/start-containers.ps1
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $root
 
-if (-not (Test-Path (Join-Path $root ".env"))) {
-    throw "缺少 .env。请先复制 .env.container.example 为 .env 并填写密钥。"
+$config = Join-Path $root ".env.container"
+$secrets = Join-Path $root ".env.container.secrets"
+if (-not (Test-Path $config)) {
+    throw "Missing .env.container. Copy .env.container.example to .env.container."
+}
+if (-not (Test-Path $secrets)) {
+    throw "Missing .env.container.secrets. Copy .env.container.secrets.example and fill secrets."
 }
 
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps
+docker compose --env-file $config --env-file $secrets config --quiet
+docker compose --env-file $config --env-file $secrets up -d --build
+docker compose --env-file $config --env-file $secrets ps

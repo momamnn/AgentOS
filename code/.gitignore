@@ -43,6 +43,8 @@ node_modules/
 .env.*
 !.env.example
 !.env.container.example
+!.env.secrets.example
+!.env.container.secrets.example
 certs/
 .idea/
 .vscode/

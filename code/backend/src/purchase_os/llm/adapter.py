@@ -230,15 +230,10 @@ def new_cost_id() -> str:
 
 
 def api_key_available() -> bool:
-    """没有密钥时不请求供应商。密钥只从环境变量读取，不写进记录。"""
-    if os.getenv("OPENAI_API_KEY"):
-        return True
-    env_file = _find_env_file()
-    if env_file is None:
-        return False
-    from dotenv import load_dotenv
+    """没有密钥时不请求供应商。密钥只从 .env.secrets 或环境变量读取。"""
+    from purchase_os.settings import load_environment_files
 
-    load_dotenv(env_file)
+    load_environment_files()
     return bool(os.getenv("OPENAI_API_KEY"))
 
 
@@ -259,11 +254,3 @@ def _profile(item: Any) -> ModelProfile:
         version=str(item["version"]),
         upstream_model=str(item["upstream_model"]),
     )
-
-
-def _find_env_file() -> Path | None:
-    for directory in (PACKAGE, *PACKAGE.parents):
-        env_file = directory / ".env"
-        if env_file.is_file():
-            return env_file
-    return None

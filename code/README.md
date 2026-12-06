@@ -2,7 +2,7 @@
 
 这个目录把采购申请、设备工单和采购意向助手放在一起。采购和工单走同一套收下、入队、执行的路径。助手先把一轮对话收成采购 JSON，用户再单独提交，才会进入采购队列。库存、合同、预算可以由用户在对话里询问，结果不写进采购单；采购流程自己取证时仍由后端查询。
 
-版本基线、修订记录与自动清单见 [versions/](../versions/README.md)；项目规则见 [AGENTS.md](../AGENTS.md) 与 [rules/50-change-management.md](../rules/50-change-management.md)。当前开发版本 `0.1.8`，发布基线 `v0.1.1`。后续变化先写进 `versions/`，本地方案记录放 `修改记录/`（不提交 git）；修改完成后默认自动 commit。
+版本基线、修订记录与自动清单见 [versions/](../versions/README.md)；项目规则见 [AGENTS.md](../AGENTS.md) 与 [rules/50-change-management.md](../rules/50-change-management.md)。当前开发版本 `0.2.9`，发布基线 `v0.1.1`。后续变化先写进 `versions/`，本地方案记录放 `修改记录/`（不提交 git）；修改完成后默认自动 commit。
 
 采购会做补丁校验、编排、OPA 授权、MCP 取证、回写 ERP、任务入库和观测。设备工单会做故障取证、人工确认、回写 CRM。工单不调用 OPA。
 
@@ -69,13 +69,14 @@ python -m pip install -e backend
 python -m pip install -e "backend[dev]"
 ```
 
-首次启动前可复制配置样例：
+首次启动前复制普通配置，并把密钥文件放到仓库外：
 
 ```text
 Copy-Item .env.example .env
+Copy-Item .env.secrets.example ..\..\.env.secrets
 ```
 
-`.env` 只在真实环境变量未设置时补充，真实环境变量优先。
+编辑 `.env` 和 `..\..\.env.secrets`。`.env` 只放普通配置；`OPENAI_API_KEY`、`PURCHASE_OS_APPROVAL_SECRET`、MCP token 等密钥必须放 `.env.secrets`。两个文件都只在真实环境变量未设置时补充，真实环境变量优先；`.env.secrets` 会从 `code/` 一直向上找到磁盘根。
 
 然后：
 
@@ -247,7 +248,7 @@ purchase-os-clear
 python scripts/dev/run_tests.py
 ```
 
-当前基线：`Ran 369 tests — OK (skipped=1)`，退出码 `0`。Windows 下也可以用：
+当前基线：`Ran 375 tests — OK (skipped=1)`，退出码 `0`。Windows 下也可以用：
 
 ```text
 powershell -ExecutionPolicy Bypass -File scripts/dev/test.ps1
@@ -265,4 +266,4 @@ python -m unittest discover -s backend/tests -t backend
 
 也可以只跑一个文件：`cd backend; python -m unittest tests.test_purchase -v`。
 
-CI 在仓库根 `.github/workflows/tests.yml`：安装 `code/backend`，执行版本/清单检查，再跑 369 个测试。采购、工单和助手查询需要 MCP 已启动；助手的槽位和确认测试不启动 MCP，它们使用进程内连接器。
+CI 在仓库根 `.github/workflows/tests.yml`：安装 `code/backend`，执行版本/清单检查，再跑 375 个测试。采购、工单和助手查询需要 MCP 已启动；助手的槽位和确认测试不启动 MCP，它们使用进程内连接器。

@@ -25,6 +25,7 @@ from purchase_os.settings import (  # noqa: E402
     SettingsError,
     WorkerSettings,
     effective_config,
+    load_environment_files,
     load_settings,
     reload_settings,
     set_settings,
@@ -32,6 +33,7 @@ from purchase_os.settings import (  # noqa: E402
     validate_settings,
 )
 from purchase_os.mcp_link.endpoint import mcp_server_url  # noqa: E402
+from purchase_os.llm.adapter import api_key_available  # noqa: E402
 from purchase_os.runtime.queue_worker import worker_timing  # noqa: E402
 from purchase_os.api.routes.static import frontend_asset  # noqa: E402
 import purchase_os.settings as settings_module  # noqa: E402
@@ -342,7 +344,7 @@ class SettingsTests(unittest.TestCase):
     def test_settings_load_validates(self) -> None:
         with patch.dict(
             os.environ,
-            {"PURCHASE_OS_APPROVAL_SECRET": "", "PURCHASE_OS_DATA_DIR": tempfile.gettempdir()},
+            {"PURCHASE_OS_APPROVAL_SECRET": "", "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(), "PURCHASE_OS_SECRETS_DISABLE": "1"},
             clear=True,
         ):
             with self.assertRaises(SettingsError):
@@ -352,6 +354,7 @@ class SettingsTests(unittest.TestCase):
         env = {
             "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
             "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "PURCHASE_OS_SECRETS_DISABLE": "1",
         }
         with patch.dict(os.environ, env, clear=True):
             set_settings(None)
@@ -365,6 +368,7 @@ class SettingsTests(unittest.TestCase):
         env = {
             "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
             "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "PURCHASE_OS_SECRETS_DISABLE": "1",
         }
         with (
             patch.dict(os.environ, env, clear=True),
@@ -409,6 +413,7 @@ class SettingsTests(unittest.TestCase):
         env = {
             "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
             "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "PURCHASE_OS_SECRETS_DISABLE": "1",
             "PURCHASE_OS_WORKER_RETRY": "5",
             "PURCHASE_OS_WORKER_MAX_RETRY": "1",
         }
@@ -421,6 +426,7 @@ class SettingsTests(unittest.TestCase):
         env = {
             "PURCHASE_OS_APPROVAL_SECRET": "test-approval-secret",
             "PURCHASE_OS_DATA_DIR": tempfile.gettempdir(),
+            "PURCHASE_OS_SECRETS_DISABLE": "1",
             "AGENTOS_MCP_PATH": "mcp",
         }
         with patch.dict(os.environ, env, clear=True):
@@ -433,7 +439,7 @@ class SettingsTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 with patch.dict(
                     os.environ,
-                    {"AGENTOS_MCP_USER_TOKENS": raw},
+                    {"AGENTOS_MCP_USER_TOKENS": raw, "PURCHASE_OS_SECRETS_DISABLE": "1"},
                     clear=True,
                 ):
                     with self.assertRaises(SettingsError):
@@ -479,7 +485,7 @@ class SettingsTests(unittest.TestCase):
                 patch.object(settings_module.Path, "cwd", return_value=root),
                 patch.dict(
                     os.environ,
-                    {"PURCHASE_OS_DATA_DIR": str(root / "data")},
+                    {"PURCHASE_OS_DATA_DIR": str(root / "data"), "PURCHASE_OS_SECRETS_DISABLE": "1"},
                     clear=True,
                 ),
             ):
@@ -496,7 +502,7 @@ class SettingsTests(unittest.TestCase):
             with (
                 patch.object(settings_module, "_dotenv_loaded", False),
                 patch.object(settings_module.Path, "cwd", return_value=root),
-                patch.dict(os.environ, {"PURCHASE_OS_ENV_FILE": str(env_file)}, clear=True),
+                patch.dict(os.environ, {"PURCHASE_OS_ENV_FILE": str(env_file), "PURCHASE_OS_SECRETS_DISABLE": "1"}, clear=True),
             ):
                 found = load_settings()
         self.assertEqual(found.server.port, 9133)
@@ -506,10 +512,130 @@ class SettingsTests(unittest.TestCase):
             missing = Path(folder) / "missing.env"
             with (
                 patch.object(settings_module, "_dotenv_loaded", False),
-                patch.dict(os.environ, {"PURCHASE_OS_ENV_FILE": str(missing)}, clear=True),
+                patch.dict(os.environ, {"PURCHASE_OS_ENV_FILE": str(missing), "PURCHASE_OS_SECRETS_DISABLE": "1"}, clear=True),
             ):
                 with self.assertRaises(SettingsError):
                     load_settings()
+
+    def test_secrets_file_loads_before_config(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            secrets = root / ".env.secrets"
+            secrets.write_text(
+                "PURCHASE_OS_APPROVAL_SECRET=from-secrets\n"
+                "OPENAI_API_KEY=file-key\n"
+                "ASSISTANT_EMBEDDING_API_KEY=embed-key\n",
+                encoding="utf-8",
+            )
+            config = root / "config.env"
+            config.write_text("PURCHASE_OS_PORT=9123\n", encoding="utf-8")
+            env = {
+                "PURCHASE_OS_SECRETS_FILE": str(secrets),
+                "PURCHASE_OS_ENV_FILE": str(config),
+                "OPENAI_API_KEY": "real-key",
+            }
+            with (
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(os.environ, env, clear=True),
+            ):
+                found = load_settings()
+                self.assertEqual(found.approval.secret, "from-secrets")
+                self.assertEqual(found.server.port, 9123)
+                self.assertEqual(os.environ["OPENAI_API_KEY"], "real-key")
+                self.assertEqual(os.environ["ASSISTANT_EMBEDDING_API_KEY"], "embed-key")
+
+    def test_secrets_file_searches_parents(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.secrets").write_text(
+                "OPENAI_API_KEY=up-key\n",
+                encoding="utf-8",
+            )
+            nested = root / "project" / "backend" / "src" / "purchase_os"
+            nested.mkdir(parents=True)
+            fake_settings = nested / "settings.py"
+            fake_settings.write_text("", encoding="utf-8")
+            config = root / "config.env"
+            config.write_text("", encoding="utf-8")
+            with (
+                patch.object(settings_module, "__file__", str(fake_settings)),
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(os.environ, {"PURCHASE_OS_ENV_FILE": str(config)}, clear=True),
+            ):
+                load_environment_files()
+                self.assertEqual(os.environ["OPENAI_API_KEY"], "up-key")
+
+    def test_config_env_rejects_secret_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            config = root / "config.env"
+            config.write_text("OPENAI_API_KEY=file-key\n", encoding="utf-8")
+            env = {
+                "PURCHASE_OS_ENV_FILE": str(config),
+                "PURCHASE_OS_SECRETS_DISABLE": "1",
+            }
+            with (
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(os.environ, env, clear=True),
+            ):
+                with self.assertRaises(SettingsError):
+                    load_environment_files()
+
+    def test_missing_explicit_secrets_file_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "missing.secrets"
+            with (
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(
+                    os.environ,
+                    {"PURCHASE_OS_SECRETS_FILE": str(missing)},
+                    clear=True,
+                ),
+            ):
+                with self.assertRaises(SettingsError):
+                    load_environment_files()
+
+    def test_secrets_loading_can_be_disabled(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.secrets").write_text(
+                "OPENAI_API_KEY=up-key\n",
+                encoding="utf-8",
+            )
+            nested = root / "project" / "backend" / "src" / "purchase_os"
+            nested.mkdir(parents=True)
+            fake_settings = nested / "settings.py"
+            fake_settings.write_text("", encoding="utf-8")
+            config = root / "config.env"
+            config.write_text("", encoding="utf-8")
+            env = {
+                "PURCHASE_OS_ENV_FILE": str(config),
+                "PURCHASE_OS_SECRETS_DISABLE": "1",
+            }
+            with (
+                patch.object(settings_module, "__file__", str(fake_settings)),
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(os.environ, env, clear=True),
+            ):
+                load_environment_files()
+                self.assertNotIn("OPENAI_API_KEY", os.environ)
+
+    def test_api_key_available_reads_secrets_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            secrets = root / ".env.secrets"
+            secrets.write_text("OPENAI_API_KEY=file-key\n", encoding="utf-8")
+            config = root / "config.env"
+            config.write_text("", encoding="utf-8")
+            env = {
+                "PURCHASE_OS_SECRETS_FILE": str(secrets),
+                "PURCHASE_OS_ENV_FILE": str(config),
+            }
+            with (
+                patch.object(settings_module, "_dotenv_loaded", False),
+                patch.dict(os.environ, env, clear=True),
+            ):
+                self.assertTrue(api_key_available())
 
     def test_mcp_collections_are_immutable(self) -> None:
         base = load_settings()
