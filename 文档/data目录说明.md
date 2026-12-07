@@ -1,106 +1,177 @@
-# data 目录说明
+# 运行数据目录说明
 
-路径：`功能整合/code/data`。
+当前默认数据目录是：
 
-这里放运行时数据和检索文稿。界面、采购流程、工单流程和单号分配都从这里读写。环境变量 `PURCHASE_OS_DATA_DIR` 可以改到别的目录；不设置时就用本目录。
+```text
+code/var/
+```
 
-任务队列不在这里。采购和工单的任务状态、入队记录在 `功能整合/code/.agentos-demo/tasks.sqlite3`。
+由 `PURCHASE_OS_DATA_DIR` 覆盖。测试和容器会指向临时目录或 `/data`，不要把这里的路径当成唯一位置。
 
-文件名里带租户时，写成 `租户__键.json`。租户或键中不能做文件名的字符会换成下划线。现在这些旧账多半还带着以前的租户 `hy-equipment`。按现行规则，新产生的租户应是登录用户名。
+## 1. 目录总览
 
-## users.json
+```text
+code/var/
+├── users.json
+├── tasks.sqlite3
+├── document_numbers.sqlite3
+├── llm_usage.sqlite3
+├── login_sessions.sqlite3
+├── approvals.sqlite3
+├── assistant_memory.sqlite3
+├── task_conflict_metrics.sqlite3
+├── sandbox_audit.jsonl
+├── assistant/
+│   ├── tasks/<task_id>.json
+│   ├── sessions/<session_id>.json
+│   ├── idempotency.json
+│   └── queue.sqlite3
+└── memory_store/
+    ├── snapshots/<run_id>.json
+    ├── waiting/<tenant>/<key>.json
+    ├── facts/<task_id>.json
+    ├── writes/<tenant>/<key>.json
+    ├── timeouts/<tenant>/<key>.json
+    └── feedback/<tenant>/<key>.json
+```
 
-登录账号。默认三个账号随系统存在：`admin`、`rd`、`user`。自行注册的账号追加在同一份列表里，权限与 `user` 相同。
+这些文件都是运行时数据，已在 `.gitignore` 中忽略。
 
-每个账号有三项：
+## 2. users.json
+
+登录账号。默认有三个账号：
+
+| 用户名 | 角色 |
+| --- | --- |
+| `admin` | admin |
+| `rd` | rd |
+| `user` | user |
+
+默认账号的密码与用户名相同，只用于本机演示。新用户名首次登录会自动注册，权限为 `user`。
+
+每个账号：
 
 | 字段 | 作用 |
 | --- | --- |
-| `user_id` | 登录用户名，也是这个账号的租户 |
-| `role` | 权限。只能是 `admin`、`rd`、`user` |
-| `password` | 密码摘要，不是明文。计算方式是 `sha256("purchase-os:" + 密码)` |
+| `user_id` | 登录用户名，也是租户 |
+| `role` | `admin`、`rd`、`user` |
+| `password` | `sha256("purchase-os:" + 密码)`，不是明文 |
 
-默认账号的密码与用户名相同。没有这个文件时，程序会补上三个默认账号。
+用户名规则：2–32 位字母、数字、下划线或中文；保留用户名 `admin`、`rd`、`user` 不能注册。
 
-## document_numbers.sqlite3
+## 3. 任务与单号
 
-申请号和工单号的序号账。生成过采购 JSON 或工单 JSON 之后才会出现。
+### tasks.sqlite3
 
-表名是 `numbers`。每一行是一个计数桶：
+采购/工单任务库：
 
-| 字段 | 作用 |
+| 表 | 作用 |
 | --- | --- |
-| `bucket` | `PR:用户名:日期` 或 `WO:用户名:日期`。日期是 8 位年月日 |
-| `n` | 该用户、该天、该种类已经发到的序号 |
+| `tasks` | 任务主状态、物料、审批、原因 |
+| `task_queue` | 待处理任务号 |
+| `task_jobs` | 任务种类、幂等键、用户、请求体、恢复输入 |
+| `purchase_records` | 完成任务与外部回写收据 |
 
-采购申请号形如 `PR-20261121-zhangsan-0007`，工单号形如 `WO-20261121-zhangsan-0003`。两种单据分开计数。只打开对话、查询或取消不写这个库。
+任务行是状态来源；队列只存任务号。
 
-## knowledge/materials
+### document_numbers.sqlite3
 
-工单取证和采购规格检索用的文稿。这是资料，不是某一次流程的现场。程序启动检索时优先读这里；目录空着时才退回代码里内置的短文稿。
+`numbers` 表，按 `PR/WO + 用户 + 日期` 计数。
 
-文稿开头有一块元数据：文档编号、版本、类型、机型、权限标签和来源地址。检索按权限标签过滤，旧版手册带废止标记，不能单独当作现行依据。
+```text
+PR-20261121-zhangsan-0007
+WO-20261121-zhangsan-0003
+```
 
-| 文件 | 作用 |
-| --- | --- |
-| `01-HY-CNC-900-维护手册-v2026.04.md` | HY-CNC-900 现行维护手册，版本 v2026.04 |
-| `02-HY-CNC-900-维护手册-v2025.11-已废止.md` | 同一设备的旧手册。检索时只能作对照，不能当作现行维修依据 |
-| `03-HY-CNC-900-BOM-v17.md` | 该机型 BOM v17，用于备件和结构对照 |
-| `04-HY-CNC-900-报警代码说明.md` | 报警代码说明，含 E42 一类现场报警的解释 |
-| `05-HY-CNC-900-保养作业指导书.md` | 保养作业指导 |
-| `06-MOTOR-42-采购规格说明.md` | MOTOR-42 的采购规格。采购取证可以附上它，缺了也不因此停在补证 |
+采购申请号和工单号分开计数，至少 4 位序号。
 
-## memory_store
+### llm_usage.sqlite3
 
-采购和工单跑起来之后留下的文件账。连接器本身不写这些文件。进程停掉以后，靠这些文件还能看出停在哪、写过没有。
+模型调用用量与费用记录。
 
-### waiting
+### login_sessions.sqlite3
 
-还没走完、正停着的采购和工单。界面左栏「进行中」读的就是这里。
+登录 Session。只存 token 哈希，支持过期、滑动续期、撤销。
 
-一个文件是一份等待现场，不是整段流程的全文。常见内容：
+### approvals.sqlite3
 
-| 字段 | 作用 |
-| --- | --- |
-| `kind` | `purchase` 或 `work_order` |
-| `interrupt_type` | `evidence` 是采购在等补证；`approval` 是采购在等审批，或工单在等确认 |
-| `task_id` | 任务库里的任务号 |
-| `patch_id` | 补丁号。审批和确认按它找回现场 |
-| `request_id` | 采购申请号。旧现场里多见 `PR-2026-0001` |
-| `run_id` | 对应 `snapshots` 里那份快照的文件名 |
-| `user_id` | 发起人 |
-| `tenant_id` | 租户。旧现场多是 `hy-equipment` |
-| `idempotency_key` | 外写时用来认出是不是同一张单 |
-| `missing_evidence_sources` | 采购补证还缺哪些来源，例如库存 |
+审批令牌：
 
-文件名例子：`hy-equipment__evidence-task_173fddf1bfc2.json`。补证现场的键通常是 `evidence-任务号`，审批或确认现场的键通常是补丁号。
+- `approval_tokens`：一次性领取/消费记录；
+- `approval_admin_audit`：管理端撤销/恢复审计。
 
-流程继续走完后，对应的等待文件会被删掉。要清掉左栏里这些旧的「进行中」，删的是本目录下的 json，不是 `knowledge`，也不是 `users.json`。
+### task_conflict_metrics.sqlite3
+
+任务冲突指标与告警历史。
+
+## 4. assistant/
+
+助手任务和队列：
+
+```text
+assistant/tasks/<task_id>.json     任务、消息、计划、幂等记录
+assistant/sessions/<session_id>.json 会话
+assistant/idempotency.json         请求幂等索引
+assistant/queue.sqlite3            助手作业队列
+```
+
+助手任务落盘失败只记警告，不把对话请求打成 500。
+
+## 5. memory_store/
+
+采购和工单的现场账本。连接器本身不写这些文件。
 
 ### snapshots
 
-每一次运行写下的现场快照，一份运行一个文件，文件名是运行号。等待现场用 `run_id` 指回这里。
+每次运行一份流程快照，文件名是运行号；包含当时申请/工单、补丁、证据、任务状态和轨迹。
 
-快照里有当时的申请或工单、补丁、证据、任务状态和轨迹。暂停后恢复，是先读这份快照，再重新接上连接器，不是只靠 `waiting` 里那几行索引。
+### waiting
 
-左栏不直接列出快照。只删 `waiting` 时，快照还在，但没有等待索引就恢复不了那次暂停。
+暂停现场。左栏「进行中」读这里。
+
+常见字段：
+
+| 字段 | 作用 |
+| --- | --- |
+| `kind` | `purchase` / `work_order` |
+| `interrupt_type` | `evidence` 补证；`approval` 审批/确认 |
+| `task_id` | 任务号 |
+| `patch_id` | 补丁号 |
+| `run_id` | 对应快照文件名 |
+| `user_id` / `tenant_id` | 发起人和租户 |
+| `missing_evidence_sources` | 采购还缺哪些证据 |
+
+恢复后等待文件会删除；只删 `waiting` 不删快照，快照会变成无法恢复的孤儿。
+
+### facts
+
+按任务号保存最新审批/写回事实；快照在恢复后不会更新，这里单独落一份。
 
 ### writes
 
-已经向外系统写过的幂等账。采购对 ERP，工单对 CRM。一个租户加一个幂等键一个文件。
-
-文件记下回写编号、目标系统、目标对象、幂等键、租户、用户，以及 `created`。第一次写入 `created` 为 true。同一个键再写时不再新建单据，只把这次记成重放。
-
-因此同一张单超时重试或重复提交，不会在 ERP 或 CRM 里开出第二张。
+回写幂等账。一个租户 + 一个幂等键一个文件；记录回写编号、目标系统、目标对象、用户和是否首次写入。
 
 ### timeouts
 
-外写超时记了几次。同一租户、同一种类、同一个幂等键只保留第一次。
-
-文件里有租户、种类（采购或工单）、幂等键和用户。程序用它判断这次超时是否还允许用原单重试。文件已经存在时，这次不再记成「第一次超时」。
+外写超时记录。同一租户、种类、幂等键只保留第一次。
 
 ### feedback
 
-工单写入 CRM 成功之后的现场反馈。按租户和工单号一个文件。
+工单写入 CRM 成功后的现场反馈，按租户和工单号保存。
 
-文件里有租户、用户、工单号，以及反馈证据：来源、摘要和地址。换一个进程后仍能读到这笔反馈。采购外写不写这个目录。
+## 6. knowledge
+
+知识文稿不在 `var/`，默认在：
+
+```text
+code/backend/src/purchase_os/resources/knowledge/materials/
+```
+
+可用 `PURCHASE_OS_KNOWLEDGE_DIR` 覆盖。文稿带版本、权限标签和废止标记。
+
+## 7. 清理与测试
+
+- 测试使用进程级临时目录，不读写 `code/var/`；
+- 清空界面的「进行中」应删除 `memory_store/waiting/` 下对应 JSON；
+- 不要只删快照或只删等待索引，否则恢复链会断；
+- 不要提交 `var/`、`assistant/`、`memory_store/`、SQLite 或密钥。
